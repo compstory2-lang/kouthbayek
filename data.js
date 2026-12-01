@@ -122,9 +122,28 @@
     return best;
   }
 
-  function getMarketCatInfo(id) {
+  function t(key, lang = 'ar', vars = {}) {
+    const dict = (C.I18N && C.I18N[lang]) || (C.I18N && C.I18N.ar) || {};
+    const fallback = (C.I18N && C.I18N.ar) || {};
+    let str = dict[key] !== undefined ? dict[key] : (fallback[key] !== undefined ? fallback[key] : key);
+    for (const [k, v] of Object.entries(vars || {})) {
+      str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), String(v));
+    }
+    return str;
+  }
+
+  function getCountryName(meta, lang = 'ar') {
+    if (!meta) return '';
+    return meta[lang] || meta.ar || meta.en || '';
+  }
+
+  function getMarketCatInfo(id, lang = 'ar') {
     const list = C.MARKET_CATS || [];
-    return list.find((c) => c.id === id) || { id: id || 'other', label: 'عروض متنوعة', icon: '🧺' };
+    const found = list.find((c) => c.id === id) || { id: id || 'other', label: 'عروض متنوعة', label_fr: 'Offres diverses', label_de: 'Verschiedenes', label_en: 'Various Offers', icon: '🧺' };
+    const locLabel = lang === 'fr' ? (found.label_fr || found.label)
+      : (lang === 'de' ? (found.label_de || found.label)
+      : (lang === 'en' ? (found.label_en || found.label) : found.label));
+    return { ...found, label: locLabel };
   }
 
   function getCraftCatInfo(id) {
@@ -506,6 +525,8 @@
     haversineKm,
     getGovObj,
     detectNearestGov,
+    t,
+    getCountryName,
     getMarketCatInfo,
     getCraftCatInfo,
     formatRemaining,

@@ -1,5 +1,5 @@
-// وسيطك — Service Worker v1.6.0 (حماية المعطيات + مراسلة الإدارة + تخزين الردود السليمة فقط)
-const CACHE_NAME = 'waseetak-v1.6.0';
+// وسيطك — Service Worker v1.6.1 (حماية المعطيات + مراسلة الإدارة + تخزين الردود السليمة فقط)
+const CACHE_NAME = 'waseetak-v1.6.1';
 const CORE_ASSETS = [
   './',
   './index.html',

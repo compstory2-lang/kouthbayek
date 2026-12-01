@@ -8,7 +8,7 @@
   const P = window.KB_PRIVACY;
   const $ = (id) => document.getElementById(id);
 
-  const savedPrefs = D.lsGet(D.STORE_KEYS.prefs, { gov: '', countryCode: 'TN', dialCode: '+216', currency: 'د.ت', radius: '15' });
+  const savedPrefs = D.lsGet(D.STORE_KEYS.prefs, { gov: '', countryCode: 'TN', dialCode: '+216', currency: 'د.ت', langMode: 'auto', lang: 'ar', radius: '15' });
   const defaultFavs = D.lsGet(D.STORE_KEYS.favCats, ['produce', 'meat', 'fish', 'dairy']);
   const state = {
     activeTab: 'market',
@@ -16,6 +16,8 @@
     countryCode: savedPrefs.countryCode || 'TN',
     dialCode: savedPrefs.dialCode || '+216',
     currency: savedPrefs.currency || 'د.ت',
+    langMode: savedPrefs.langMode || 'auto',
+    lang: savedPrefs.lang || 'ar',
     radius: ['15', '50', '100'].includes(String(savedPrefs.radius)) ? String(savedPrefs.radius) : '15',
     userCoords: null,
     marketSearch: '',
@@ -119,7 +121,7 @@
 
   async function resolvePlaceFromCoords(lat, lng) {
     try {
-      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=ar`);
+      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=${encodeURIComponent(state.lang || 'ar')}`);
       if (resp && resp.ok) {
         const data = await resp.json();
         const addr = data && data.address ? data.address : {};
@@ -133,23 +135,48 @@
     return { place: (nearest && nearest.ar) || '', countryCode: state.countryCode || 'TN' };
   }
 
+  function applyLanguage(langCode) {
+    const lang = ['ar', 'fr', 'de', 'en'].includes(langCode) ? langCode : 'ar';
+    state.lang = lang;
+    const isRtl = lang === 'ar';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+    if ($('brandTitleTxt')) $('brandTitleTxt').textContent = D.t('appName', lang);
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (k) el.textContent = D.t(k, lang);
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-ph');
+      if (k) el.setAttribute('placeholder', D.t(k, lang));
+    });
+    if ($('langSelect')) $('langSelect').value = state.langMode || 'auto';
+  }
+
   function updateLocationLabels() {
     const meta = D.getCountryMeta(state.countryCode);
     state.dialCode = meta.dial;
     state.currency = meta.currency;
-    const placePart = state.gov ? `${state.gov} (${meta.ar})` : meta.ar;
+    if (state.langMode === 'auto' && meta.lang) {
+      applyLanguage(meta.lang);
+    } else {
+      applyLanguage(state.lang);
+    }
+    const lang = state.lang;
+    const cName = D.getCountryName(meta, lang);
+    const placePart = state.gov ? `${state.gov} (${cName})` : cName;
     const label = `📍 ${placePart}`;
     if ($('detectedPlaceBtnTxt')) $('detectedPlaceBtnTxt').textContent = state.userCoords ? `${label} • GPS` : label;
-    if ($('headerRegionBadge')) $('headerRegionBadge').textContent = `${meta.ar} • ${meta.currency}`;
+    if ($('headerRegionBadge')) $('headerRegionBadge').textContent = `${cName} • ${meta.currency}`;
     if ($('detectedCoordsHint')) {
       $('detectedCoordsHint').textContent = state.userCoords
-        ? `✓ ${placePart} • الرمز ${meta.dial} • العملة ${meta.currency}`
-        : `📡 اكتشاف تلقائي للمنطقة، الرمز (${meta.dial}) والعملة (${meta.currency})`;
+        ? `✓ ${placePart} • ${D.t('dialWord', lang)} ${meta.dial} • ${D.t('curWord', lang)} ${meta.currency}`
+        : D.t('autoDetectHint', lang, { dial: meta.dial, cur: meta.currency });
     }
     if ($('accAutoLocTxt')) {
       $('accAutoLocTxt').textContent = state.userCoords
         ? `✓ ${placePart} (${meta.dial} • ${meta.currency})`
-        : `📡 اضغط «تحديث الموقع» لالتقاط بلدك ورمزه (${meta.dial})`;
+        : `${D.t('updateLocBtn', lang)} (${meta.dial} • ${meta.currency})`;
     }
     if ($('accDialBadge')) $('accDialBadge').textContent = meta.dial;
     if ($('ofDialBadge')) $('ofDialBadge').textContent = meta.dial;
@@ -176,11 +203,17 @@
           state.dialCode = meta.dial;
           state.currency = meta.currency;
         }
+        if (state.langMode === 'auto' && info && info.countryCode) {
+          const detectedMeta = D.getCountryMeta(info.countryCode);
+          state.lang = detectedMeta.lang || 'ar';
+        }
         D.lsSet(D.STORE_KEYS.prefs, {
           gov: state.gov,
           countryCode: state.countryCode,
           dialCode: state.dialCode,
           currency: state.currency,
+          langMode: state.langMode,
+          lang: state.lang,
           radius: state.radius
         });
         updateLocationLabels();
@@ -230,7 +263,7 @@
   function getDistBadge(item) {
     if (!item || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lng))) return '';
     const km = distanceOf(item);
-    return km < 1 ? 'أقل من 1 كم' : `${km.toFixed(1)} كم`;
+    return km < 1 ? D.t('lessThan1Km', state.lang) : `${km.toFixed(1)} ${D.t('kmUnit', state.lang)}`;
   }
 
   function updateEmDistancePreview() {
@@ -315,7 +348,7 @@
     $('radiusSelect').value = state.radius;
 
     $('ofCat').innerHTML = C.MARKET_CATS.filter((c) => c.id !== 'all')
-      .map((c) => `<option value="${D.escHtml(c.id)}">${c.icon} ${D.escHtml(c.label)}</option>`).join('');
+      .map((c) => `<option value="${D.escHtml(c.id)}">${c.icon} ${D.escHtml(D.getMarketCatInfo(c.id, state.lang).label)}</option>`).join('');
     if ($('crSpec')) $('crSpec').innerHTML = C.CRAFT_CATS.filter((c) => c.id !== 'all')
       .map((c) => `<option value="${D.escHtml(c.id)}">${c.icon} ${D.escHtml(c.label)}</option>`).join('');
   }
@@ -336,7 +369,7 @@
         : 'bg-white text-[#132A23] border-amber-200';
       return `
         <button type="button" data-toggle-fav-cat="${D.escHtml(c.id)}" class="rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition ${cls}">
-          ${active ? '⭐' : '+'} ${c.icon} ${D.escHtml(c.label)}
+          ${active ? '⭐' : '+'} ${c.icon} ${D.escHtml(D.getMarketCatInfo(c.id, state.lang).label)}
         </button>
       `;
     }).join('');
@@ -357,8 +390,8 @@
         <button type="button" data-market-cat="${D.escHtml(c.id)}" class="kb-cat-tile relative rounded-3xl ${tileCls} p-4 text-center shadow-sm flex flex-col items-center justify-center gap-2">
           ${isFav ? '<span class="absolute top-2.5 left-2.5 text-xs" title="في المفضلة">⭐</span>' : ''}
           <span class="text-3xl leading-none">${c.icon}</span>
-          <span class="text-xs sm:text-sm font-black text-[#132A23] leading-snug">${D.escHtml(c.label)}</span>
-          <span class="rounded-full ${pillCls} px-3 py-0.5 text-[11px] font-extrabold">${cnt} عرض اليوم</span>
+          <span class="text-xs sm:text-sm font-black text-[#132A23] leading-snug">${D.escHtml(D.getMarketCatInfo(c.id, state.lang).label)}</span>
+          <span class="rounded-full ${pillCls} px-3 py-0.5 text-[11px] font-extrabold">${D.escHtml(D.t('offersToday', state.lang, { n: cnt }))}</span>
         </button>
       `;
     }).join('');
@@ -412,7 +445,7 @@
       if (minP !== null && Number(o.price) < minP) return false;
       if (maxP !== null && Number(o.price) > maxP) return false;
       if (q) {
-        const hay = D.normalizeAr(`${o.title} ${o.desc || ''} ${o.seller} ${o.gov} ${D.getMarketCatInfo(o.cat).label}`);
+        const hay = D.normalizeAr(`${o.title} ${o.desc || ''} ${o.seller} ${o.gov} ${D.getMarketCatInfo(o.cat, state.lang).label}`);
         if (!hay.includes(q)) return false;
       }
       if (state.marketCat === 'vehicles' && (vBrand || vYear !== null || vKm !== null)) {
@@ -467,8 +500,8 @@
     const list = getFilteredOffers();
     const totalActive = state.offers.filter((o) => o.status === 'active' && (!o.expiresAt || o.expiresAt > Date.now()) && matchesGeo(o)).length;
     $('statOffersCount').textContent = String(totalActive);
-    const sortLbl = state.marketSort === 'newest' ? 'الأحدث' : (state.marketSort === 'cheapest' ? 'الأرخص' : 'الأقرب أولاً');
-    $('marketResultCount').textContent = `${list.length} عرض • ${sortLbl}`;
+    const sortLbl = state.marketSort === 'newest' ? D.t('newest', state.lang) : (state.marketSort === 'cheapest' ? D.t('cheapest', state.lang) : D.t('nearestFirst', state.lang));
+    $('marketResultCount').textContent = `${list.length} ${D.t('offerUnit', state.lang)} • ${sortLbl}`;
 
     $('marketCatGridWrap').classList.toggle('hidden', !state.showMarketCatGrid);
     $('marketFiltersBox').classList.toggle('hidden', !state.showMarketFilters);
@@ -476,7 +509,7 @@
 
     const activeChip = $('marketActiveCatChip');
     if (state.marketCat !== 'all') {
-      const ci = D.getMarketCatInfo(state.marketCat);
+      const ci = D.getMarketCatInfo(state.marketCat, state.lang);
       $('marketActiveCatLbl').textContent = `${ci.icon} ${ci.label}`;
       activeChip.classList.remove('hidden');
     } else {
@@ -488,8 +521,8 @@
       box.innerHTML = `
         <div class="rounded-3xl border border-dashed border-[#CFD9D5] bg-white p-6 text-center space-y-2">
           <div class="text-2xl">🧺</div>
-          <p class="text-xs font-extrabold text-slate-600">لا توجد عروض مطابقة ضمن ${D.escHtml(state.radius)} كم من موقعك حالياً.</p>
-          <button type="button" data-expand-radius="100" class="rounded-xl bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-[#0D6857] hover:bg-emerald-100">توسيع النطاق إلى 100 كم</button>
+          <p class="text-xs font-extrabold text-slate-600">${D.escHtml(D.t('emptyOffers', state.lang, { km: state.radius }))}</p>
+          <button type="button" data-expand-radius="100" class="rounded-xl bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-[#0D6857] hover:bg-emerald-100">${D.escHtml(D.t('expand100Btn', state.lang))}</button>
         </div>
       `;
       return;
@@ -497,7 +530,7 @@
 
     const visibleList = list.slice(0, state.marketLimit);
     const cardsHtml = visibleList.map((o, idx) => {
-      const cat = D.getMarketCatInfo(o.cat);
+      const cat = D.getMarketCatInfo(o.cat, state.lang);
       const oMeta = getOfferMeta(o);
       const callPh = D.formatIntlPhoneForCall(o.phone, oMeta.dialCode);
       const waPh = D.formatIntlPhoneForWa(o.phone, oMeta.dialCode);
@@ -508,7 +541,7 @@
       const isBroadcasting = state.liveOfferId === o.id || Boolean(o.liveLocation);
       const cardBorder = isClosest ? 'border-2 border-amber-400/90 shadow-md' : 'border border-[#E4EAE8] shadow-sm';
       const topBadge = isClosest
-        ? `<span class="inline-flex items-center gap-1 rounded-full bg-amber-100/90 border border-amber-200 px-3 py-1 text-[11px] font-black text-amber-900">⭐ الأقرب إليك</span>`
+        ? `<span class="inline-flex items-center gap-1 rounded-full bg-amber-100/90 border border-amber-200 px-3 py-1 text-[11px] font-black text-amber-900">${D.escHtml(D.t('closestBadge', state.lang))}</span>`
         : `<span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-3 py-1 text-[11px] font-black text-amber-950">${cat.icon} ${D.escHtml(cat.label)}</span>`;
       const imgBlock = o.imageUrl
         ? `<div class="overflow-hidden rounded-2xl border border-[#EAE5D8] bg-slate-100"><img src="${D.escHtml(o.imageUrl)}" alt="${D.escHtml(o.title)}" loading="lazy" decoding="async" class="h-52 w-full object-cover" /></div>`
@@ -522,8 +555,8 @@
           <div class="flex items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5 min-w-0">
               ${topBadge}
-              ${hasDiscount ? '<span class="inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm">تخفيض الآن 🔥</span>' : ''}
-              ${isBroadcasting ? '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-1 text-[10px] font-black text-emerald-900">🟢 هنا الآن</span>' : ''}
+              ${hasDiscount ? '<span class="inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm">${D.escHtml(D.t('discountBadge', state.lang))}</span>' : ''}
+              ${isBroadcasting ? '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-1 text-[10px] font-black text-emerald-900">${D.escHtml(D.t('liveHereBadge', state.lang))}</span>' : ''}
             </div>
             ${dist ? `<span class="shrink-0 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-black text-[#0D6857]">📍 ${D.escHtml(dist)}</span>` : ''}
           </div>
@@ -542,7 +575,7 @@
 
           <div class="rounded-2xl border-r-4 ${hasDiscount ? 'border-rose-500 bg-rose-50/50' : 'border-[#0D6857] bg-[#F7FAF9]'} px-3.5 py-2.5 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-slate-600">💰 السعر المطلوب</span>
+              <span class="text-xs font-extrabold text-slate-600">${D.escHtml(D.t('priceLabel', state.lang))}</span>
               <div class="flex items-center gap-2">
                 ${hasDiscount ? `<span class="text-xs font-bold text-slate-400 line-through">${D.escHtml(o.prevPrice)} ${D.escHtml(oMeta.currency)}</span>` : ''}
                 <span class="text-base sm:text-lg font-black ${hasDiscount ? 'text-rose-700' : 'text-[#0D6857]'}">${D.escHtml(o.price)} ${D.escHtml(oMeta.currency)}</span>
@@ -552,16 +585,16 @@
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
-            ${callPh ? `<a href="tel:${D.escHtml(callPh)}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
-            ${waPh ? `<a href="https://wa.me/${D.escHtml(waPh)}?text=${encodeURIComponent('مرحباً، بخصوص عرضك على وسيطك: ' + o.title)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
-            <button type="button" data-focus-map="market:${D.escHtml(o.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2.5 px-2 text-xs font-extrabold text-[#132A23] transition"><span>🗺️</span><span>الخريطة</span></button>
-            ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>🧭</span><span>قوقل ماب</span></a>` : '<span></span>'}
+            ${callPh ? `<a href="tel:${D.escHtml(callPh)}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>${D.escHtml(D.t('callBtn', state.lang))}</span></a>` : '<span></span>'}
+            ${waPh ? `<a href="https://wa.me/${D.escHtml(waPh)}?text=${encodeURIComponent('مرحباً، بخصوص عرضك على وسيطك: ' + o.title)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>${D.escHtml(D.t('waBtn', state.lang))}</span></a>` : '<span></span>'}
+            <button type="button" data-focus-map="market:${D.escHtml(o.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2.5 px-2 text-xs font-extrabold text-[#132A23] transition"><span>🗺️</span><span>${D.escHtml(D.t('mapBtn', state.lang))}</span></button>
+            ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>🧭</span><span>${D.escHtml(D.t('gmapsBtn', state.lang))}</span></a>` : '<span></span>'}
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] font-extrabold">
             <div class="flex items-center gap-1.5">
-              <button type="button" data-share-offer="${D.escHtml(o.id)}" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-slate-700 transition">📤 مشاركة</button>
-              <button type="button" data-report-offer="${D.escHtml(o.id)}" class="rounded-xl bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-rose-700 transition">🚩 إبلاغ</button>
+              <button type="button" data-share-offer="${D.escHtml(o.id)}" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-slate-700 transition">📤 ${D.escHtml(D.t('shareBtn', state.lang))}</button>
+              <button type="button" data-report-offer="${D.escHtml(o.id)}" class="rounded-xl bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-rose-700 transition">🚩 ${D.escHtml(D.t('reportBtn', state.lang))}</button>
             </div>
             ${owner ? `
               <div class="flex flex-wrap items-center gap-1">
@@ -569,7 +602,7 @@
                   ${state.liveOfferId === o.id ? '⏹️ إيقاف البث' : '📍 أنا هنا الآن'}
                 </button>
                 <button type="button" data-edit-price-offer="${D.escHtml(o.id)}" class="rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1.5 text-blue-900 transition">🏷️ السعر</button>
-                <button type="button" data-mark-sold="${D.escHtml(o.id)}" class="rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 px-2.5 py-1.5 text-amber-950 transition">✅ تم البيع</button>
+                <button type="button" data-mark-sold="${D.escHtml(o.id)}" class="rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 px-2.5 py-1.5 text-amber-950 transition">${D.escHtml(D.t('soldBtn', state.lang))}</button>
               </div>
             ` : ''}
           </div>
@@ -670,10 +703,10 @@
           ` : ''}
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1 border-t border-slate-100">
-            ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
-            ${ph ? `<a href="https://wa.me/216${ph}?text=${encodeURIComponent('مرحباً، وجدت رقمك على وسيطك وأحتاج خدمة: ' + sp.label)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
-            <button type="button" data-focus-map="crafts:${D.escHtml(c.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2.5 px-2 text-xs font-extrabold text-[#132A23] transition"><span>🗺️</span><span>الخريطة</span></button>
-            ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>🧭</span><span>قوقل ماب</span></a>` : '<span></span>'}
+            ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>${D.escHtml(D.t('callBtn', state.lang))}</span></a>` : '<span></span>'}
+            ${ph ? `<a href="https://wa.me/216${ph}?text=${encodeURIComponent('مرحباً، وجدت رقمك على وسيطك وأحتاج خدمة: ' + sp.label)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>${D.escHtml(D.t('waBtn', state.lang))}</span></a>` : '<span></span>'}
+            <button type="button" data-focus-map="crafts:${D.escHtml(c.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2.5 px-2 text-xs font-extrabold text-[#132A23] transition"><span>🗺️</span><span>${D.escHtml(D.t('mapBtn', state.lang))}</span></button>
+            ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>🧭</span><span>${D.escHtml(D.t('gmapsBtn', state.lang))}</span></a>` : '<span></span>'}
           </div>
         </article>
       `;
@@ -804,7 +837,7 @@
           </div>
 
           <div class="grid ${canClaim ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-1.5 pt-1 border-t border-rose-100">
-            ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-rose-600 hover:bg-rose-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
+            ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-rose-600 hover:bg-rose-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>${D.escHtml(D.t('callBtn', state.lang))}</span></a>` : '<span></span>'}
             <button type="button" data-focus-map="emergency:${D.escHtml(e.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 py-2.5 px-2 text-xs font-extrabold text-rose-800 transition"><span>🗺️</span><span>الموقع</span></button>
             <button type="button" data-share-emerg="${D.escHtml(e.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 py-2.5 px-2 text-xs font-extrabold text-sky-900 transition"><span>📤</span><span>مشاركة</span></button>
             ${canClaim ? `<button type="button" data-claim-emerg="${D.escHtml(e.id)}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>✅</span><span>استلام</span></button>` : ''}
@@ -848,7 +881,7 @@
             <div class="flex flex-wrap items-center gap-1">
               <button type="button" data-live-loc-offer="${D.escHtml(o.id)}" class="rounded-lg ${state.liveOfferId === o.id ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-900'} px-2 py-1 text-[10px] font-extrabold">${state.liveOfferId === o.id ? '⏹️ إيقاف البث' : '📍 أنا هنا الآن'}</button>
               <button type="button" data-edit-price-offer="${D.escHtml(o.id)}" class="rounded-lg bg-blue-100 text-blue-900 px-2 py-1 text-[10px] font-extrabold">🏷️ تعديل السعر</button>
-              <button type="button" data-mark-sold="${D.escHtml(o.id)}" class="rounded-lg bg-amber-100 text-amber-950 px-2 py-1 text-[10px] font-extrabold">✅ تم البيع</button>
+              <button type="button" data-mark-sold="${D.escHtml(o.id)}" class="rounded-lg bg-amber-100 text-amber-950 px-2 py-1 text-[10px] font-extrabold">${D.escHtml(D.t('soldBtn', state.lang))}</button>
             </div>
           </div>
         `),
@@ -1059,6 +1092,29 @@
     renderAll();
     showToast(`📍 تم تغيير الولاية إلى ${state.gov}`);
     if (await D.syncFromSupabase(state, true)) renderAll();
+  });
+
+  if ($('langSelect')) $('langSelect').addEventListener('change', (e) => {
+    const val = e.target.value;
+    if (val === 'auto') {
+      state.langMode = 'auto';
+      const meta = D.getCountryMeta(state.countryCode);
+      state.lang = meta.lang || 'ar';
+    } else {
+      state.langMode = 'manual';
+      state.lang = val;
+    }
+    D.lsSet(D.STORE_KEYS.prefs, {
+      gov: state.gov,
+      countryCode: state.countryCode,
+      dialCode: state.dialCode,
+      currency: state.currency,
+      langMode: state.langMode,
+      lang: state.lang,
+      radius: state.radius
+    });
+    populateSelects();
+    renderAll();
   });
 
   $('radiusSelect').addEventListener('change', async (e) => {
