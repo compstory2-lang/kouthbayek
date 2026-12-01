@@ -1,5 +1,5 @@
-// خوذ بايك — Service Worker v1.5.33 (حماية المعطيات + مراسلة الإدارة + تخزين الردود السليمة فقط)
-const CACHE_NAME = 'khouz-bayek-v1.5.33';
+// خوذ بايك — Service Worker v1.5.34 (حماية المعطيات + مراسلة الإدارة + تخزين الردود السليمة فقط)
+const CACHE_NAME = 'khouz-bayek-v1.5.34';
 const CORE_ASSETS = [
   './',
   './index.html',

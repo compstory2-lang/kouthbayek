@@ -1058,9 +1058,9 @@
   $('marketSortSelect').addEventListener('change', (e) => { state.marketSort = e.target.value; renderMarket(); });
   $('filterMinPrice').addEventListener('input', (e) => { state.minPrice = e.target.value; renderMarket(); });
   $('filterMaxPrice').addEventListener('input', (e) => { state.maxPrice = e.target.value; renderMarket(); });
-  $('filterVehBrand').addEventListener('input', (e) => { state.vehBrand = e.target.value; renderMarket(); });
-  $('filterVehYear').addEventListener('input', (e) => { state.vehYear = e.target.value; renderMarket(); });
-  $('filterVehKm').addEventListener('input', (e) => { state.vehKm = e.target.value; renderMarket(); });
+  if ($('filterVehBrand')) $('filterVehBrand').addEventListener('input', (e) => { state.vehBrand = e.target.value; renderMarket(); });
+  if ($('filterVehYear')) $('filterVehYear').addEventListener('input', (e) => { state.vehYear = e.target.value; renderMarket(); });
+  if ($('filterVehKm')) $('filterVehKm').addEventListener('input', (e) => { state.vehKm = e.target.value; renderMarket(); });
   $('clearMarketFiltersBtn').addEventListener('click', () => {
     state.marketSort = 'nearest';
     state.minPrice = '';
@@ -1071,9 +1071,9 @@
     $('marketSortSelect').value = 'nearest';
     $('filterMinPrice').value = '';
     $('filterMaxPrice').value = '';
-    $('filterVehBrand').value = '';
-    $('filterVehYear').value = '';
-    $('filterVehKm').value = '';
+    if ($('filterVehBrand')) $('filterVehBrand').value = '';
+    if ($('filterVehYear')) $('filterVehYear').value = '';
+    if ($('filterVehKm')) $('filterVehKm').value = '';
     renderMarket();
   });
 
@@ -1093,7 +1093,7 @@
     state.craftSearch = e.target.value || '';
     renderCrafts();
   }
-  ['input', 'search', 'keyup'].forEach((ev) => if ($('craftSearch')) $('craftSearch').addEventListener(ev, onCraftSearchChange));
+  ['input', 'search', 'keyup'].forEach((ev) => { if ($('craftSearch')) $('craftSearch').addEventListener(ev, onCraftSearchChange); });
 
   $('ofCat').addEventListener('change', toggleVehicleFields);
 
@@ -1113,7 +1113,7 @@
     }
   });
 
-  $('emPhotoInput').addEventListener('change', async (e) => {
+  if ($('emPhotoInput')) $('emPhotoInput').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     $('emPhotoStatus').textContent = '⏳ جاري ضغط صورة العطب...';
@@ -1613,7 +1613,7 @@
     showToast(res.prevPrice ? '🔥 تم تخفيض السعر وإضافة شارة «تخفيض الآن»!' : '✓ تم تحديث السعر بنجاح.');
   });
 
-  $('emergencyForm').addEventListener('submit', async (e) => {
+  if ($('emergencyForm')) $('emergencyForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!requireActiveAccount('⚠️ لنشر طلب صيانة عاجلة، فعّل حسابك أولاً.')) return;
     if (P && !P.validateConsent('emPrivacyCheck')) return;
@@ -1755,13 +1755,13 @@
     e.preventDefault();
     if (!requireActiveAccount()) return;
     if (P && !P.validateConsent('craftPrivacyCheck')) return;
-    const ph = D.cleanPhone(if ($('crPhone')) $('crPhone').value || state.account.phone);
+    const ph = D.cleanPhone(($('crPhone') && $('crPhone').value) || state.account.phone);
     if (!D.isValidTnPhone(ph)) {
       return showToast('⚠️ يرجى إدخال رقم هاتف تونسي صحيح (8 أرقام).');
     }
-    const name = if ($('crName')) $('crName').value.trim();
-    const area = if ($('crArea')) $('crArea').value.trim();
-    const note = if ($('crNote')) $('crNote').value.trim();
+    const name = (($('crName') && $('crName').value) || '').trim();
+    const area = (($('crArea') && $('crArea').value) || '').trim();
+    const note = (($('crNote') && $('crNote').value) || '').trim();
     const mod = D.checkContentModeration(`${name} ${area} ${note}`);
     if (!mod.ok) return showToast(mod.reason);
 
@@ -1775,21 +1775,21 @@
         showToast('🔒 هذا الحساب مسجّل بالفعل باختصاص محدد ولا يمكن تسجيل اختصاص ثانٍ.');
         return;
       }
-      const g = D.getGovObj(if ($('crGov')) $('crGov').value);
+      const g = D.getGovObj(($('crGov') && $('crGov').value) || state.gov);
       if (state.editingCraftId) {
         const existing = state.crafts.find((x) => x.id === state.editingCraftId);
-        const lockedSpec = (existing && existing.spec) ? existing.spec : if ($('crSpec')) $('crSpec').value;
+        const lockedSpec = (existing && existing.spec) ? existing.spec : (($('crSpec') && $('crSpec').value) || '');
         const updatedCr = {
           ...(existing || {}),
           id: state.editingCraftId,
           name,
           spec: lockedSpec,
-          gov: if ($('crGov')) $('crGov').value,
+          gov: ($('crGov') && $('crGov').value) || state.gov,
           area,
           phone: ph,
           note,
-          lat: (existing && existing.gov === if ($('crGov')) $('crGov').value && Number.isFinite(Number(existing.lat))) ? existing.lat : g.lat,
-          lng: (existing && existing.gov === if ($('crGov')) $('crGov').value && Number.isFinite(Number(existing.lng))) ? existing.lng : g.lng
+          lat: (existing && existing.gov === (($('crGov') && $('crGov').value) || state.gov) && Number.isFinite(Number(existing.lat))) ? existing.lat : g.lat,
+          lng: (existing && existing.gov === (($('crGov') && $('crGov').value) || state.gov) && Number.isFinite(Number(existing.lng))) ? existing.lng : g.lng
         };
         const res = await D.updateCraft(updatedCr, state.account.userId);
         if (!res.ok) return showToast('⚠️ تعذر تعديل البطاقة: ' + (res.error || 'حاول مجدداً'));
@@ -1803,8 +1803,8 @@
         const newCr = {
           id: 'cr-' + Date.now(),
           name,
-          spec: if ($('crSpec')) $('crSpec').value,
-          gov: if ($('crGov')) $('crGov').value,
+          spec: ($('crSpec') && $('crSpec').value) || '',
+          gov: ($('crGov') && $('crGov').value) || state.gov,
           area,
           phone: ph,
           note,
