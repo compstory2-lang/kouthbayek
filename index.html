@@ -11,10 +11,9 @@
 </head>
 <body>
 
-  <!-- Top Teal-Green Rounded Header (Clean Non-Overlapping Mobile Layout + Auto/Manual Language Switcher) -->
+  <!-- Top Teal-Green Rounded Header -->
   <header class="kb-header sticky top-0 z-30 rounded-b-3xl shadow-lg">
     <div class="mx-auto max-w-2xl px-3 pt-2.5 pb-3 space-y-2">
-      <!-- Brand + Compact Actions Row -->
       <div class="flex items-center justify-between gap-1.5">
         <div class="flex items-center gap-2 min-w-0">
           <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/25 text-lg shadow-sm">🧺</div>
@@ -36,7 +35,7 @@
             <span>📲</span><span data-i18n="installBtn">تنزيل</span>
           </button>
           <button id="openTermsBtn" type="button" class="inline-flex h-8 items-center gap-1 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2 text-[11px] font-extrabold text-white transition whitespace-nowrap">
-            <span>⚖️</span><span class="hidden xs:inline sm:inline" data-i18n="termsBtn">الشروط</span>
+            <span>⚖️</span><span class="hidden sm:inline" data-i18n="termsBtn">الشروط</span>
           </button>
           <a href="./privacy.html" id="privacyLinkBtn" title="سياسة الخصوصية" class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs transition">🔒</a>
         </div>
@@ -65,15 +64,14 @@
           </span>
         </div>
       </div>
-      <p id="locStatusTxt" class="sr-only">الولاية: قابس</p>
+      <p id="locStatusTxt" class="sr-only">الموقع: تلقائي</p>
     </div>
   </header>
 
-  <main class="mx-auto max-w-2xl px-3.5 pt-3.5 pb-6 space-y-4">
+  <main class="mx-auto max-w-2xl px-3.5 pt-3.5 pb-20 space-y-4">
 
     <!-- ==================== TAB 1: MARKET (وسيطك) ==================== -->
     <section id="tab-market" class="tab-panel space-y-3.5">
-      <!-- Search + Add Offer -->
       <div class="flex items-center gap-2">
         <div class="relative flex-1">
           <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-emerald-800">🔍</span>
@@ -82,7 +80,6 @@
         <button id="openOfferModalBtn" type="button" class="shrink-0 rounded-2xl bg-[#0D6857] hover:bg-[#094D40] active:scale-95 px-3.5 py-2.5 text-xs sm:text-sm font-black text-white shadow-sm transition" data-i18n="addOfferBtn">+ أضف عرضاً</button>
       </div>
 
-      <!-- Market View Toggle (All / Categories / Favorites / Filters) -->
       <div class="flex flex-wrap items-center justify-between gap-1.5">
         <div class="flex flex-wrap items-center gap-1.5">
           <button id="marketShowAllBtn" type="button" class="rounded-full bg-[#0D6857] px-3 py-1 text-xs font-extrabold text-white">✨ الكل (<span id="statOffersCount">0</span>)</button>
@@ -93,7 +90,6 @@
         <span id="marketResultCount" class="text-[11px] font-extrabold text-emerald-800">الأقرب أولاً</span>
       </div>
 
-      <!-- Favorites Category Subscription Panel -->
       <div id="favCatsPanel" class="hidden rounded-3xl border border-amber-300 bg-amber-50/70 p-3.5 space-y-2.5 shadow-sm">
         <div class="flex items-center justify-between gap-2">
           <p class="text-xs font-black text-amber-950">⭐ اختر الفئات التي تتابعها لتظهر إعلاناتها أولاً:</p>
@@ -102,7 +98,6 @@
         <div id="favCatsChips" class="flex flex-wrap gap-1.5"></div>
       </div>
 
-      <!-- Market Advanced Filters (Price, Sort, & Dynamic Vehicle Filters) -->
       <div id="marketFiltersBox" class="hidden rounded-3xl border border-[#DCE4E1] bg-white p-3.5 shadow-sm space-y-2.5">
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -127,30 +122,24 @@
         </div>
       </div>
 
-      <!-- 2-Column Market Category Grid -->
       <div id="marketCatGridWrap" class="hidden space-y-2">
         <div id="marketCatBar" class="grid grid-cols-2 gap-2.5"></div>
       </div>
 
-      <!-- Active Category Filter Pill -->
       <div id="marketActiveCatChip" class="hidden flex items-center justify-between rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-black text-amber-950">
         <span id="marketActiveCatLbl">الفئة</span>
         <button id="marketClearCatBtn" type="button" class="rounded-lg bg-white px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 border border-amber-200">← كل العروض</button>
       </div>
 
-      <!-- Market Offers Feed -->
       <div id="marketList" class="space-y-3.5"></div>
     </section>
 
-    <!-- ==================== TAB 4: MAP (الخريطة) ==================== -->
+    <!-- ==================== TAB 2: MAP (الخريطة) ==================== -->
     <section id="tab-map" class="tab-panel hidden space-y-3">
       <div class="rounded-2xl border border-[#E4EAE8] bg-white p-3 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-black text-[#132A23]">🗺️ الخريطة التفاعلية</h2>
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold">
-            <button type="button" data-map-layer="market" class="inline-flex items-center gap-1 rounded-full border border-[#0D6857] bg-[#0D6857] px-2.5 py-1 text-white transition"><span>🟢</span><span>العروض</span></button>
-                        <button type="button" data-map-layer="emergency" class="inline-flex items-center gap-1 rounded-full border border-rose-600 bg-rose-600 px-2.5 py-1 text-white transition"><span>🟠</span><span>صيانة عاجلة</span></button>
-          </div>
+          <button type="button" data-map-layer="market" class="inline-flex items-center gap-1 rounded-full border border-[#0D6857] bg-[#0D6857] px-2.5 py-1 text-[11px] font-extrabold text-white transition"><span>🟢</span><span>العروض</span></button>
         </div>
       </div>
       <div class="overflow-hidden rounded-2xl border border-[#DCE4E1] bg-white shadow-sm">
@@ -161,16 +150,15 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 5: ACCOUNT (حسابي) ==================== -->
+    <!-- ==================== TAB 3: ACCOUNT (حسابي) ==================== -->
     <section id="tab-account" class="tab-panel hidden space-y-3.5">
       <div class="space-y-1 px-1">
         <h2 class="text-lg font-black text-[#132A23]">👤 فضاء الباعة وأصحاب النصبات والأسواق الأسبوعية</h2>
         <p class="text-xs font-semibold text-slate-600 leading-relaxed">
-          التصفح مفتوح للجميع مجاناً • الدخول بحساب <strong>Google</strong> وتأكيد <strong>رقم الهاتف التونسي</strong> مخصّص للنشر واستلام طلبات الصيانة العاجلة (<strong>مجاناً بالكامل</strong>).
+          التصفح مفتوح للجميع مجاناً • الدخول بحساب <strong>Google</strong> وتأكيد <strong>رقم الهاتف</strong> (مع الرمز الدولي التلقائي حسب موقعك) مخصّص لنشر العروض مجاناً بالكامل.
         </p>
       </div>
 
-      <!-- Step 1: Google OAuth -->
       <div id="accountGoogleBox" class="rounded-3xl border border-[#E4EAE8] bg-white p-5 shadow-sm text-center space-y-3.5">
         <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-3xl">🔐</div>
         <h3 class="text-base font-black text-[#132A23]">دخول سريع بحساب Google</h3>
@@ -180,7 +168,6 @@
         </button>
       </div>
 
-      <!-- Step 2: Mandatory Tunisian Phone Activation -->
       <div id="accountPhoneStepBox" class="hidden rounded-3xl border-2 border-amber-300 bg-white p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-black text-[#132A23]">📱 تفعيل رقم الهاتف (الرمز الدولي تلقائي حسب GPS)</h3>
@@ -218,7 +205,6 @@
         </form>
       </div>
 
-      <!-- Step 3: Active Dashboard -->
       <div id="accountDashBox" class="hidden space-y-3">
         <div class="rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -238,37 +224,15 @@
           <h4 class="text-xs font-black text-[#132A23] mb-2">📌 منشوراتي النشطة</h4>
           <div id="myPostsList" class="space-y-2 text-xs text-slate-500 font-bold"></div>
         </div>
-        <!-- Prominent Logout / Switch Account Button -->
         <button id="switchAccountBtn" type="button" class="w-full rounded-2xl border-2 border-slate-300 bg-white py-3 text-xs font-black text-slate-800 hover:bg-slate-50 transition">🔄 تسجيل الخروج والدخول بحساب Google آخر</button>
         <button id="openDeleteAccModalBtn" type="button" class="w-full rounded-2xl border border-rose-200 bg-white py-2.5 text-xs font-black text-rose-700 hover:bg-rose-50 transition">🗑️ حذف حسابي وبياناتي نهائياً</button>
       </div>
 
-      <!-- Admin Control Panel (Visible only to Admin Account) -->
-      <div id="adminPanelBox" class="hidden rounded-3xl border-2 border-[#0D6857] bg-white p-4 shadow-md space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-black text-[#0D6857]">🛡️ لوحة تحكم الإدارة — وسيطك</h3>
-            <p id="adminStatsTxt" class="text-[11px] font-bold text-slate-600 mt-0.5">—</p>
-          </div>
-          <button id="adminRefreshBtn" type="button" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 text-xs font-black text-[#0D6857] transition">🔄 تحديث</button>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1.5">
-          <button type="button" data-admin-subtab="messages" class="rounded-xl bg-[#0D6857] text-white px-2.5 py-2 text-[11px] font-black">✉️ الرسائل</button>
-          <button type="button" data-admin-subtab="reports" class="rounded-xl bg-slate-100 text-slate-700 px-2.5 py-2 text-[11px] font-extrabold">🚩 البلاغات</button>
-          <button type="button" data-admin-subtab="craftsmen" class="rounded-xl bg-slate-100 text-slate-700 px-2.5 py-2 text-[11px] font-extrabold">🛠️ الحرفيون</button>
-          <button type="button" data-admin-subtab="offers" class="rounded-xl bg-slate-100 text-slate-700 px-2.5 py-2 text-[11px] font-extrabold">🧺 العروض</button>
-        </div>
-
-        <div id="adminPanelContent" class="space-y-2 max-h-96 overflow-y-auto pr-0.5"></div>
-      </div>
-
-      <!-- Direct Private Message to Admin (Supabase Write-Only) -->
       <button type="button" data-open-contact="اقتراح أو استفسار عام" class="w-full rounded-2xl border border-[#DCE4E1] bg-white py-3 text-xs font-black text-[#0D6857] hover:bg-emerald-50 shadow-sm transition">✉️ مراسلة إدارة «وسيطك» (استفسار / تبليغ / طلب حذف)</button>
     </section>
   </main>
 
-  <!-- Fixed 5-Tab Bottom Navigation -->
+  <!-- Fixed 3-Tab Bottom Navigation -->
   <nav class="fixed bottom-0 inset-x-0 z-40 border-t border-[#E4EAE8] bg-white/95 backdrop-blur shadow-[0_-4px_18px_rgba(0,0,0,0.06)]">
     <div class="mx-auto grid max-w-2xl grid-cols-3 px-1 pt-2 pb-2.5 text-center">
       <button type="button" data-tab="market" class="kb-nav-btn active flex flex-col items-center gap-0.5 text-slate-500">
@@ -286,7 +250,7 @@
     </div>
   </nav>
 
-  <!-- MODAL: ADD OFFER (24h Max + Short-Hour Flash Options) -->
+  <!-- MODAL: ADD OFFER -->
   <div id="offerModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
     <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -303,7 +267,7 @@
         </div>
         <div>
           <label for="ofTitle" class="block text-xs font-extrabold text-slate-700 mb-1">عنوان العرض</label>
-          <input id="ofTitle" type="text" required minlength="3" placeholder="مثال: طماطم وفلفل طازج أو سردينة باب بحر" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" />
+          <input id="ofTitle" type="text" required minlength="3" placeholder="مثال: طماطم وفلفل طازج أو سردينة" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -338,8 +302,8 @@
         </div>
         <div class="grid grid-cols-2 gap-2 items-end">
           <div>
-            <label for="ofSeller" class="block text-xs font-extrabold text-slate-700 mb-1">اسم البائع / المعتمدية</label>
-            <input id="ofSeller" type="text" required placeholder="عم الطاهر — باب بحر" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" />
+            <label for="ofSeller" class="block text-xs font-extrabold text-slate-700 mb-1">اسم البائع / المكان</label>
+            <input id="ofSeller" type="text" required placeholder="أبو محمد — السوق الأسبوعي" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" />
           </div>
           <button id="ofGpsBtn" type="button" class="rounded-xl border border-emerald-300 bg-emerald-50 py-2 px-2.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100">📍 موقعي الدقيق</button>
         </div>
@@ -350,7 +314,7 @@
     </div>
   </div>
 
-  <!-- MODAL: QUICK PRICE EDIT (Triggers 🔥 تخفيض الآن when lowered) -->
+  <!-- MODAL: QUICK PRICE EDIT -->
   <div id="quickPriceModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
     <div class="w-full max-w-md rounded-3xl bg-white p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -369,7 +333,7 @@
     </div>
   </div>
 
-  <!-- MODAL: SHARE OFFER (Facebook + WhatsApp + Copy + Native) -->
+  <!-- MODAL: SHARE OFFER -->
   <div id="shareModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
     <div class="w-full max-w-md rounded-3xl bg-white p-4 shadow-2xl space-y-3">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -378,21 +342,11 @@
       </div>
       <p id="shareOfferTitle" class="text-xs font-bold text-slate-600 truncate"></p>
       <div class="grid grid-cols-2 gap-2">
-        <button id="shareFbBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#1877F2] hover:bg-blue-700 py-3 text-xs font-black text-white shadow-sm transition">
-          <span>📘</span><span>فيسبوك</span>
-        </button>
-        <button id="shareMsgBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#0084FF] hover:bg-sky-600 py-3 text-xs font-black text-white shadow-sm transition">
-          <span>✉️</span><span>ماسنجر</span>
-        </button>
-        <button id="shareWaBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#25D366] hover:bg-emerald-600 py-3 text-xs font-black text-white shadow-sm transition">
-          <span>💬</span><span>واتساب</span>
-        </button>
-        <button id="shareCopyBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-slate-100 py-3 text-xs font-black text-[#132A23] transition">
-          <span>📋</span><span>نسخ النص والرابط</span>
-        </button>
-        <button id="shareNativeBtn" type="button" class="col-span-2 flex items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 py-3 text-xs font-black text-emerald-900 transition">
-          <span>📤</span><span>تطبيقات أخرى</span>
-        </button>
+        <button id="shareFbBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#1877F2] hover:bg-blue-700 py-3 text-xs font-black text-white shadow-sm transition"><span>📘</span><span>فيسبوك</span></button>
+        <button id="shareMsgBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#0084FF] hover:bg-sky-600 py-3 text-xs font-black text-white shadow-sm transition"><span>✉️</span><span>ماسنجر</span></button>
+        <button id="shareWaBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#25D366] hover:bg-emerald-600 py-3 text-xs font-black text-white shadow-sm transition"><span>💬</span><span>واتساب</span></button>
+        <button id="shareCopyBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-slate-100 py-3 text-xs font-black text-[#132A23] transition"><span>📋</span><span>نسخ النص والرابط</span></button>
+        <button id="shareNativeBtn" type="button" class="col-span-2 flex items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 py-3 text-xs font-black text-emerald-900 transition"><span>📤</span><span>تطبيقات أخرى</span></button>
       </div>
     </div>
   </div>
@@ -424,7 +378,7 @@
     <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl space-y-3 text-center">
       <div class="text-3xl">⚠️</div>
       <h3 class="text-base font-black text-rose-800">حذف الحساب والبيانات نهائياً</h3>
-      <p class="text-xs font-semibold text-slate-600">سيتم حذف ملف حسابك وجميع عروضك وبطاقاتك المسجلة على «وسيطك» بشكل نهائي.</p>
+      <p class="text-xs font-semibold text-slate-600">سيتم حذف ملف حسابك وجميع عروضك المسجلة على «وسيطك» بشكل نهائي.</p>
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button type="button" data-close-modal="deleteAccountModal" class="rounded-xl bg-slate-100 py-2.5 text-xs font-black text-slate-700">إلغاء</button>
         <button id="confirmDeleteAccBtn" type="button" class="rounded-xl bg-rose-600 py-2.5 text-xs font-black text-white">نعم، احذف نهائياً</button>
@@ -440,69 +394,26 @@
         <button type="button" data-close-modal="termsModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
       </div>
       <div class="space-y-2.5 text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
-        <p><strong>1. طبيعة المنصة:</strong> «وسيطك» هي <strong>مبادرة فردية مجانية غير ربحية</strong> تقتصر على دور الوسيط التقني للربط بين المواطنين والحرفيين وأصحاب العروض في مختلف المناطق والدول، ولا تتدخل في البيع أو الشراء أو الاتفاقات المالية.</p>
-        <p><strong>2. شرعية المعروضات وإخلاء المسؤولية:</strong> يتحمل الناشر وحده كامل المسؤولية المدنية والجزائية عن معروضاته، ولا تتحمل المنصة أي مسؤولية إذا تبيّن أن السلعة <strong>مسروقة أو مقلّدة أو مجهولة المصدر أو مخالفة للقوانين المعمول بها</strong>.</p>
-        <p><strong>3. الرقابة الذاتية والتبليغ:</strong> يُمنع نشر الخمور والممنوعات والألفاظ السوقية أو نشر أرقام هواتف الغير دون إذن. تحتفظ الإدارة بحق الحذف الفوري، كما يُخفى تلقائياً أي إعلان يتلقى 3 بلاغات.</p>
-        <p><strong>4. صلاحية الإعلانات:</strong> تُحذف كل إعلانات البيع والشراء تلقائياً بعد <strong>24 ساعة</strong> (أو المدة الأقصر المختارة)، ويمكن إغلاقها فوراً بزر «تم البيع».</p>
-        <p><strong>5. الصيانة العاجلة:</strong> خدمة للصيانة المستعجلة فقط ولا تغني عن أرقام النجدة الرسمية: الحماية المدنية (<strong>198</strong>)، الشرطة (<strong>197</strong>)، الحرس الوطني (<strong>193</strong>)، والإسعاف (<strong>190</strong>).</p>
-        <div class="pt-1 flex flex-col gap-2">
-          <a href="./privacy.html" class="font-black text-[#0D6857] underline">🔒 قراءة سياسة حماية المعطيات الشخصية الكاملة (القانون عدد 63 لسنة 2004)</a>
-          <button type="button" data-open-contact="طلب حذف معطيات / رقم هاتف" class="w-full rounded-xl border border-emerald-300 bg-emerald-50 py-2 text-xs font-black text-[#0D6857] hover:bg-emerald-100 transition">✉️ مراسلة الإدارة مباشرة (طلب حذف أو تبليغ)</button>
-        </div>
+        <p><strong>1. طبيعة المنصة:</strong> «وسيطك» مبادرة مجانية تقتصر على دور الوسيط التقني للربط بين الباعة المتجولين وأصحاب النصبات والأسواق والمشترين القريبين عبر الإحداثيات.</p>
+        <p><strong>2. شرعية المعروضات:</strong> يتحمل الناشر وحده كامل المسؤولية عن معروضاته، ولا تتحمل المنصة مسؤولية أي سلعة مخالفة للقوانين المعمول بها.</p>
+        <p><strong>3. صلاحية الإعلانات:</strong> تُحذف الإعلانات تلقائياً بعد انتهاء مدتها (حتى 24 ساعة)، ويمكن إغلاقها فوراً بزر «تم البيع».</p>
       </div>
       <button type="button" data-close-modal="termsModal" class="w-full rounded-xl bg-[#0D6857] py-2.5 text-sm font-black text-white">فهمت وموافق</button>
     </div>
   </div>
 
-  <!-- MODAL: INSTALL / DOWNLOAD APP (PWA + APK) -->
+  <!-- MODAL: INSTALL APP -->
   <div id="installAppModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
     <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl space-y-3.5">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <h3 class="text-base font-black text-[#0D6857]">📲 تنزيل وتثبيت تطبيق «وسيطك»</h3>
         <button type="button" data-close-modal="installAppModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
       </div>
-
-      <!-- Option 1: Direct PWA Install -->
       <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <h4 class="text-xs sm:text-sm font-black text-[#132A23]">⚡ الخيار 1: تثبيت فوري كتطبيق خفيف (PWA)</h4>
-          <span class="rounded-full bg-emerald-200/80 px-2 py-0.5 text-[10px] font-black text-emerald-950">بدون تحذيرات</span>
-        </div>
-        <p class="text-xs font-semibold text-slate-700 leading-relaxed">
-          يعمل مباشرة على الشاشة الرئيسية لهاتفك بأقل حجم وبدون متجر. (إذا فتحت الرابط من داخل <strong>ماسنجر</strong>، انسخ الرابط وافتحه في <strong>Chrome</strong> أو <strong>Safari</strong>).
-        </p>
-        <button id="pwaInstallNowBtn" type="button" class="w-full rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 text-xs font-black text-white shadow-sm transition">
-          📲 تثبيت التطبيق على الشاشة الرئيسية الآن
-        </button>
-        <button id="copyAppLinkBtn" type="button" class="w-full rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 py-2 text-xs font-extrabold text-[#0D6857] transition">
-          📋 نسخ رابط التطبيق لفتحه في المتصفح
-        </button>
-      </div>
-
-      <!-- Option 2: Android APK Download -->
-      <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-2">
-        <h4 class="text-xs sm:text-sm font-black text-amber-950">🤖 الخيار 2: تحميل نسخة أندرويد (APK)</h4>
-        <p class="text-xs font-semibold text-slate-700 leading-relaxed">
-          لتحميل ملف التثبيت المباشر على هواتف أندرويد عبر صفحة الإصدارات الرسمية:
-        </p>
-        <a id="downloadApkLink" href="https://github.com/compstory2-lang/kouthbayek/releases/latest" target="_blank" rel="noopener" class="block w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-center text-xs font-black text-[#132A23] shadow-sm transition">
-          📥 تحميل ملف APK للأندرويد
-        </a>
-        <p class="text-[10px] font-bold text-slate-500">
-          * ملاحظة: عند تثبيت APK خارج المتجر قد يطلب أندرويد الضغط على «Plus de détails ← Installer quand même».
-        </p>
-      </div>
-
-      <!-- Option 3: Scan QR Code -->
-      <div class="rounded-2xl border border-slate-200 bg-[#F8FAF9] p-3.5 text-center space-y-2">
-        <h4 class="text-xs sm:text-sm font-black text-[#132A23]">📷 الخيار 3: امسح الـ QR كود بكاميرا هاتف آخر</h4>
-        <p class="text-[11px] font-semibold text-slate-600">
-          موجّه مباشرة إلى رابط تطبيق «وسيطك» لتسهيل نشره في المحلات والبطاقات:
-        </p>
-        <div class="mx-auto inline-flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fcompstory2-lang.github.io%2Fkouthbayek%2F" alt="QR كود تطبيق وسيطك" loading="lazy" class="h-36 w-36 rounded-lg" />
-          <span class="text-[10px] font-bold text-slate-500" dir="ltr">compstory2-lang.github.io/kouthbayek</span>
-        </div>
+        <h4 class="text-xs sm:text-sm font-black text-[#132A23]">⚡ تثبيت فوري كتطبيق خفيف (PWA)</h4>
+        <p class="text-xs font-semibold text-slate-700 leading-relaxed">يعمل مباشرة على الشاشة الرئيسية لهاتفك بأقل حجم وبدون متجر.</p>
+        <button id="pwaInstallNowBtn" type="button" class="w-full rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 text-xs font-black text-white shadow-sm transition">📲 تثبيت التطبيق على الشاشة الرئيسية الآن</button>
+        <button id="copyAppLinkBtn" type="button" class="w-full rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 py-2 text-xs font-extrabold text-[#0D6857] transition">📋 نسخ رابط التطبيق لفتحه في المتصفح</button>
       </div>
     </div>
   </div>
@@ -513,9 +424,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
   <script src="./data.js"></script>
-  <script src="./map.js"></script>
-  <script src="./privacy.js"></script>
+  <script src="./geo.js"></script>
+  <script src="./market.js"></script>
+  <script src="./account.js"></script>
   <script src="./app.js"></script>
-  <script src="./admin.js"></script>
 </body>
 </html>

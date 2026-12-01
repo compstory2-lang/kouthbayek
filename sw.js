@@ -1,16 +1,15 @@
-// وسيطك — Service Worker v1.6.4 (حماية المعطيات + مراسلة الإدارة + تخزين الردود السليمة فقط)
-const CACHE_NAME = 'waseetak-v1.6.4';
+// وسيطك — Service Worker v1.6.5 (ملفات مقسّمة معزولة لتسهيل الصيانة وإصلاح الأخطاء)
+const CACHE_NAME = 'waseetak-v1.6.5';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './config.js',
   './data.js',
-  './map.js',
-  './privacy.js',
-  './app.js',
-  './admin.js',
-  './privacy.html'
+  './geo.js',
+  './market.js',
+  './account.js',
+  './app.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -19,9 +18,7 @@ self.addEventListener('install', (event) => {
       for (const asset of CORE_ASSETS) {
         try {
           const resp = await fetch(asset, { cache: 'no-store' });
-          if (resp && resp.ok) {
-            await cache.put(asset, resp);
-          }
+          if (resp && resp.ok) await cache.put(asset, resp);
         } catch (_) {}
       }
       return self.skipWaiting();
@@ -41,7 +38,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.searchParams.has('code')) return; // عدم تخزين رابط عودة تسجيل الدخول بـ Google
+  if (url.searchParams.has('code')) return;
   const isCore = url.origin === self.location.origin && (/\.(html|js|css)$/.test(url.pathname) || url.pathname.endsWith('/'));
   if (isCore) {
     event.respondWith(
