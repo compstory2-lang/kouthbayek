@@ -8,12 +8,12 @@
   const P = window.KB_PRIVACY;
   const $ = (id) => document.getElementById(id);
 
-  const savedPrefs = D.lsGet(D.STORE_KEYS.prefs, { gov: 'قابس', radius: 'gov' });
+  const savedPrefs = D.lsGet(D.STORE_KEYS.prefs, { gov: '', radius: '15' });
   const defaultFavs = D.lsGet(D.STORE_KEYS.favCats, ['produce', 'meat', 'fish', 'dairy']);
   const state = {
     activeTab: 'market',
-    gov: savedPrefs.gov || 'قابس',
-    radius: savedPrefs.radius || 'gov',
+    gov: savedPrefs.gov || '',
+    radius: ['15', '50', '100'].includes(String(savedPrefs.radius)) ? String(savedPrefs.radius) : '15',
     userCoords: null,
     marketSearch: '',
     marketCat: 'all',
@@ -107,8 +107,67 @@
 
   function getReferencePoint() {
     if (state.userCoords) return state.userCoords;
-    const g = D.getGovObj(state.gov);
-    return { lat: g.lat, lng: g.lng };
+    if (state.gov) {
+      const g = D.getGovObj(state.gov);
+      if (g) return { lat: g.lat, lng: g.lng };
+    }
+    return { lat: 33.8815, lng: 10.0982 };
+  }
+
+  async function resolvePlaceFromCoords(lat, lng) {
+    try {
+      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=ar`);
+      if (resp && resp.ok) {
+        const data = await resp.json();
+        const addr = data && data.address ? data.address : {};
+        const place = addr.city || addr.town || addr.village || addr.county || addr.state || '';
+        if (place) return String(place).replace(/^ولاية\s+/u, '').trim();
+      }
+    } catch (_) {}
+    const nearest = D.detectNearestGov ? D.detectNearestGov(lat, lng) : null;
+    return (nearest && nearest.ar) || '';
+  }
+
+  function updateLocationLabels() {
+    const label = state.gov ? `📍 ${state.gov}` : '📍 موقعك الحالي';
+    if ($('detectedPlaceBtnTxt')) $('detectedPlaceBtnTxt').textContent = state.userCoords ? `${label} (GPS نشط)` : label;
+    if ($('detectedCoordsHint')) {
+      $('detectedCoordsHint').textContent = state.userCoords
+        ? `✓ تم اكتشاف موقعك تلقائياً (${state.userCoords.lat.toFixed(4)}, ${state.userCoords.lng.toFixed(4)})`
+        : '📡 يكتشف موقعك تلقائياً عبر الخريطة';
+    }
+    if ($('accAutoLocTxt')) {
+      $('accAutoLocTxt').textContent = state.userCoords
+        ? `✓ تم تحديد موقعك تلقائياً: ${state.gov || 'موقعك الحالي'}`
+        : '📡 اضغط «تحديث الموقع» لالتقاط مكانك تلقائياً';
+    }
+  }
+
+  function detectUserLocationAuto(silent = false) {
+    if (!navigator.geolocation) {
+      updateLocationLabels();
+      return;
+    }
+    if (!silent) showToast('📡 جاري اكتشاف موقعك عبر الخريطة...');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        state.userCoords = { lat: latitude, lng: longitude };
+        state.offerCoords = { lat: latitude, lng: longitude };
+        const detectedName = await resolvePlaceFromCoords(latitude, longitude);
+        if (detectedName) state.gov = detectedName;
+        D.lsSet(D.STORE_KEYS.prefs, { gov: state.gov, radius: state.radius });
+        updateLocationLabels();
+        renderAll();
+        if (!silent) showToast(`✓ تم اكتشاف موقعك تلقائياً${state.gov ? ': ' + state.gov : ''}`);
+        if (await D.syncFromSupabase(state, true)) renderAll();
+      },
+      () => {
+        updateLocationLabels();
+        if (!silent) showToast('⚠️ تعذر قراءة GPS؛ تأكد من تفعيل الموقع في الهاتف.');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   }
 
   function distanceOf(item) {
@@ -118,11 +177,12 @@
   }
 
   function matchesGeo(item) {
-    if (state.radius === 'all') return true;
-    if (state.radius === 'gov') return item.gov === state.gov;
-    const maxKm = Number(state.radius);
-    if (!maxKm || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lng))) return item.gov === state.gov;
-    return distanceOf(item) <= maxKm;
+    const maxKm = Number(state.radius) || 15;
+    if (Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng)) && !(Number(item.lat) === 0 && Number(item.lng) === 0)) {
+      return distanceOf(item) <= maxKm;
+    }
+    if (state.gov && item.gov) return item.gov === state.gov;
+    return false;
   }
 
   function getGoogleMapsDirUrl(item) {
@@ -229,7 +289,7 @@
 
     $('ofCat').innerHTML = C.MARKET_CATS.filter((c) => c.id !== 'all')
       .map((c) => `<option value="${D.escHtml(c.id)}">${c.icon} ${D.escHtml(c.label)}</option>`).join('');
-    $('crSpec').innerHTML = C.CRAFT_CATS.filter((c) => c.id !== 'all')
+    if ($('crSpec')) $('crSpec').innerHTML = C.CRAFT_CATS.filter((c) => c.id !== 'all')
       .map((c) => `<option value="${D.escHtml(c.id)}">${c.icon} ${D.escHtml(c.label)}</option>`).join('');
   }
 
@@ -277,7 +337,7 @@
     }).join('');
 
     const totalSpecs = C.CRAFT_CATS.filter((c) => c.id !== 'all').length;
-    $('craftGroupBar').innerHTML = C.CRAFT_GROUPS.map((g) => {
+    if ($('craftGroupBar')) $('craftGroupBar').innerHTML = C.CRAFT_GROUPS.map((g) => {
       const lbl = g.id === 'all' ? `${g.label} (${totalSpecs})` : `${g.icon} ${g.label}`;
       return `
         <button type="button" data-craft-group="${D.escHtml(g.id)}" class="kb-pill ${state.craftGroup === g.id ? 'active' : 'bg-white text-[#132A23] border-[#DCE4E1]'} rounded-full border px-3.5 py-1.5 text-xs font-extrabold">
@@ -288,7 +348,7 @@
 
     const geoCrafts = state.crafts.filter((c) => matchesGeo(c));
     const visibleSpecs = C.CRAFT_CATS.filter((c) => c.id !== 'all' && (state.craftGroup === 'all' || c.group === state.craftGroup));
-    $('craftCatBar').innerHTML = visibleSpecs.map((c) => {
+    if ($('craftCatBar')) $('craftCatBar').innerHTML = visibleSpecs.map((c) => {
       const cnt = geoCrafts.filter((x) => x.spec === c.id).length;
       const isSelected = state.craftCat === c.id;
       const hasAny = cnt > 0;
@@ -305,11 +365,7 @@
       `;
     }).join('');
 
-    $('emergCatBar').innerHTML = C.EMERG_CATS.map((c) => `
-      <button type="button" data-emerg-cat="${D.escHtml(c.id)}" class="kb-pill kb-pill-red ${state.emergCat === c.id ? 'active' : 'bg-white text-[#132A23] border-slate-200'} rounded-full border px-3.5 py-1.5 text-xs font-extrabold">
-        ${c.icon} ${D.escHtml(c.label)}
-      </button>
-    `).join('');
+    if ($('emergCatBar')) $('emergCatBar').innerHTML = '';
   }
 
   function getFilteredOffers() {
@@ -321,8 +377,7 @@
     const vKm = state.vehKm !== '' ? Number(state.vehKm) : null;
 
     return state.offers.filter((o) => {
-      const keepSoldGrace = o.status === 'sold' && C.isNonFoodCat(o.cat) && o.expiresAt && o.expiresAt > Date.now();
-      if (o.status !== 'active' && !keepSoldGrace) return false;
+      if (o.status !== 'active') return false;
       if (o.expiresAt && o.expiresAt <= Date.now()) return false;
       if (!matchesGeo(o)) return false;
       if (state.marketCat !== 'all' && o.cat !== state.marketCat) return false;
@@ -373,7 +428,7 @@
 
     $('marketCatGridWrap').classList.toggle('hidden', !state.showMarketCatGrid);
     $('marketFiltersBox').classList.toggle('hidden', !state.showMarketFilters);
-    $('vehicleFilterRow').classList.toggle('hidden', state.marketCat !== 'vehicles');
+    $('vehicleFilterRow') && $('vehicleFilterRow').classList.toggle('hidden', state.marketCat !== 'vehicles');
 
     const activeChip = $('marketActiveCatChip');
     if (state.marketCat !== 'all') {
@@ -389,8 +444,8 @@
       box.innerHTML = `
         <div class="rounded-3xl border border-dashed border-[#CFD9D5] bg-white p-6 text-center space-y-2">
           <div class="text-2xl">🧺</div>
-          <p class="text-xs font-extrabold text-slate-600">لا توجد عروض مطابقة في «${D.escHtml(state.gov)}» حالياً.</p>
-          <button type="button" data-expand-all="1" class="rounded-xl bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-[#0D6857] hover:bg-emerald-100">عرض كل تونس</button>
+          <p class="text-xs font-extrabold text-slate-600">لا توجد عروض مطابقة ضمن ${D.escHtml(state.radius)} كم من موقعك حالياً.</p>
+          <button type="button" data-expand-radius="100" class="rounded-xl bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-[#0D6857] hover:bg-emerald-100">توسيع النطاق إلى 100 كم</button>
         </div>
       `;
       return;
@@ -404,77 +459,73 @@
       const owner = isOfferOwner(o);
       const isClosest = idx === 0 && state.marketSort === 'nearest';
       const hasDiscount = Number.isFinite(o.prevPrice) && o.prevPrice > Number(o.price);
-      const isSold = o.status === 'sold';
       const isBroadcasting = state.liveOfferId === o.id || Boolean(o.liveLocation);
-      const cardBorder = isSold
-        ? 'border border-rose-200 bg-rose-50/25 opacity-90 shadow-sm'
-        : (state.sharedOfferId === o.id
-          ? 'border-2 border-[#0D6857] ring-4 ring-emerald-200/70 shadow-lg'
-          : (isClosest ? 'border-2 border-amber-400/90 shadow-md' : 'border border-[#E2EAE7] shadow-sm'));
-      const thumbBlock = o.imageUrl
-        ? `<button type="button" data-zoom-img="${D.escHtml(o.imageUrl)}" data-zoom-title="${D.escHtml(o.title)}" class="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-[#EAE5D8] bg-slate-100 cursor-zoom-in group focus:outline-none">
-             <img src="${D.escHtml(o.imageUrl)}" alt="${D.escHtml(o.title)}" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-200 group-hover:scale-105" />
-             <span class="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-black text-white shadow">🔍</span>
-           </button>`
-        : `<div class="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl border border-[#EAE5D8] bg-gradient-to-br from-[#E8F6F2] via-[#F7F9F8] to-[#FEF3C7]/60 text-center">
-             <span class="text-3xl leading-none">${cat.icon}</span>
-             <span class="mt-1 text-[9px] font-black text-[#0D6857]/80 px-1 truncate max-w-full">${D.escHtml(cat.label)}</span>
+      const cardBorder = isClosest ? 'border-2 border-amber-400/90 shadow-md' : 'border border-[#E4EAE8] shadow-sm';
+      const topBadge = isClosest
+        ? `<span class="inline-flex items-center gap-1 rounded-full bg-amber-100/90 border border-amber-200 px-3 py-1 text-[11px] font-black text-amber-900">⭐ الأقرب إليك</span>`
+        : `<span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-3 py-1 text-[11px] font-black text-amber-950">${cat.icon} ${D.escHtml(cat.label)}</span>`;
+      const imgBlock = o.imageUrl
+        ? `<div class="overflow-hidden rounded-2xl border border-[#EAE5D8] bg-slate-100"><img src="${D.escHtml(o.imageUrl)}" alt="${D.escHtml(o.title)}" loading="lazy" decoding="async" class="h-52 w-full object-cover" /></div>`
+        : `<div class="flex h-36 w-full flex-col items-center justify-center rounded-2xl border border-[#EAE5D8] bg-gradient-to-br from-[#E8F6F2] via-[#F7F9F8] to-[#FEF3C7]/60 text-center px-4">
+             <div class="text-4xl">${cat.icon}</div>
+             <div class="mt-1.5 text-xs font-extrabold text-[#0D6857]/80">${D.escHtml(cat.label)} • ${D.escHtml(o.gov)}</div>
            </div>`;
       const mapsDirUrl = getGoogleMapsDirUrl(o);
       return `
-        <article id="offer-card-${D.escHtml(o.id)}" class="rounded-3xl ${cardBorder} bg-white p-3.5 space-y-2.5 transition">
-          <div class="flex items-start gap-3">
-            ${thumbBlock}
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="text-sm sm:text-base font-black text-[#132A23] leading-snug line-clamp-2">${D.escHtml(o.title)}</h3>
-                <div class="shrink-0 text-left">
-                  <span class="block text-sm sm:text-base font-black ${hasDiscount ? 'text-rose-700' : 'text-[#0D6857]'}">${D.escHtml(o.price)} د.ت</span>
-                  ${hasDiscount ? `<span class="block text-[10px] font-bold text-slate-400 line-through">${D.escHtml(o.prevPrice)} د.ت</span>` : ''}
-                </div>
-              </div>
+        <article id="offer-card-${D.escHtml(o.id)}" class="rounded-3xl ${state.sharedOfferId === o.id ? 'border-2 border-[#0D6857] ring-4 ring-emerald-200/70 shadow-lg' : cardBorder} bg-white p-4 space-y-3 transition">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              ${topBadge}
+              ${hasDiscount ? '<span class="inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-black text-white shadow-sm">تخفيض الآن 🔥</span>' : ''}
+              ${isBroadcasting ? '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-1 text-[10px] font-black text-emerald-900">🟢 هنا الآن</span>' : ''}
+            </div>
+            ${dist ? `<span class="shrink-0 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-black text-[#0D6857]">📍 ${D.escHtml(dist)}</span>` : ''}
+          </div>
 
-              <div class="flex flex-wrap items-center gap-1 text-[11px] font-bold text-slate-600">
-                ${dist ? `<span class="text-[#0D6857] font-black">📍 ${D.escHtml(dist)}</span><span>•</span>` : ''}
-                <span>${D.escHtml(o.seller)}</span>
-                <span class="rounded-full bg-emerald-100 px-1.5 py-0.2 text-[9px] font-black text-emerald-800">✓ Google</span>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-1 pt-0.5">
-                ${isClosest ? '<span class="rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 text-[10px] font-black text-amber-900">⭐ الأقرب</span>' : `<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">${cat.icon} ${D.escHtml(cat.label)}</span>`}
-                ${isSold ? '<span class="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white">✅ تم البيع</span>' : ''}
-                ${!isSold && hasDiscount ? '<span class="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white">🔥 تخفيض</span>' : ''}
-                ${!isSold && isBroadcasting ? '<span class="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[10px] font-black text-emerald-900">🟢 هنا الآن</span>' : ''}
-                <span class="text-[10px] font-bold ${isSold ? 'text-rose-700' : 'text-amber-800'}">⏱️ ${isSold ? 'يختفي ' : ''}${D.escHtml(D.formatRemaining(o.expiresAt))}</span>
-              </div>
+          <div class="space-y-1">
+            <h3 class="text-base sm:text-lg font-black text-[#132A23] leading-snug">${D.escHtml(o.title)}</h3>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-600">
+              <span class="text-[#132A23]">${D.escHtml(o.seller)}</span>
+              <span class="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">✓ Google</span>
+              <span>• ${D.escHtml(o.gov)}</span>
+              <span class="text-amber-800">• ⏱️ ${D.escHtml(D.formatRemaining(o.expiresAt))}</span>
             </div>
           </div>
 
-          ${o.desc ? `<p class="rounded-xl bg-[#F8FAF9] px-3 py-1.5 text-[11px] font-semibold text-slate-700 leading-relaxed">${D.escHtml(o.desc)}</p>` : ''}
+          ${imgBlock}
 
-          <div class="grid grid-cols-4 gap-1.5">
-            ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2 px-1.5 text-[11px] font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
-            ${ph ? `<a href="https://wa.me/216${ph}?text=${encodeURIComponent('مرحباً، بخصوص عرضك على خوذ بايك: ' + o.title)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2 px-1.5 text-[11px] font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
-            <button type="button" data-focus-map="market:${D.escHtml(o.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2 px-1.5 text-[11px] font-extrabold text-[#132A23] transition"><span>🗺️</span><span>خريطة</span></button>
-            ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 py-2 px-1 text-[10px] font-black text-blue-900 transition"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84.95 1.54 2.2 2.86 3.16 4.4.47.75.81 1.45 1.17 2.26.26.55.47 1.5 1.26 1.5s1-.95 1.25-1.5c.37-.81.7-1.51 1.17-2.26.96-1.53 2.21-2.85 3.16-4.4C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#FFFFFF"/><path fill="#4285F4" d="M12 2c3.87 0 7 3.13 7 7 0 1.3-.36 2.52-.98 3.57L12 9V2z" opacity="0.25"/></svg><span>قوقل ماب</span></a>` : '<span></span>'}
+          <div class="rounded-2xl border-r-4 ${hasDiscount ? 'border-rose-500 bg-rose-50/50' : 'border-[#0D6857] bg-[#F7FAF9]'} px-3.5 py-2.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-600">💰 السعر المطلوب</span>
+              <div class="flex items-center gap-2">
+                ${hasDiscount ? `<span class="text-xs font-bold text-slate-400 line-through">${D.escHtml(o.prevPrice)} د.ت</span>` : ''}
+                <span class="text-base sm:text-lg font-black ${hasDiscount ? 'text-rose-700' : 'text-[#0D6857]'}">${D.escHtml(o.price)} د.ت</span>
+              </div>
+            </div>
+            ${o.desc ? `<p class="text-xs font-semibold text-slate-700 leading-relaxed pt-1 border-t border-slate-200/70">${D.escHtml(o.desc)}</p>` : ''}
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-100 text-[10px] font-extrabold">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
+            ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
+            ${ph ? `<a href="https://wa.me/216${ph}?text=${encodeURIComponent('مرحباً، بخصوص عرضك على خوذ بايك: ' + o.title)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
+            <button type="button" data-focus-map="market:${D.escHtml(o.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2.5 px-2 text-xs font-extrabold text-[#132A23] transition"><span>🗺️</span><span>الخريطة</span></button>
+            ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>🧭</span><span>قوقل ماب</span></a>` : '<span></span>'}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] font-extrabold">
             <div class="flex items-center gap-1.5">
-              <button type="button" data-share-offer="${D.escHtml(o.id)}" class="rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-slate-700 transition">📤 مشاركة</button>
-              <button type="button" data-report-offer="${D.escHtml(o.id)}" class="rounded-lg bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-rose-700 transition">🚩 إبلاغ</button>
+              <button type="button" data-share-offer="${D.escHtml(o.id)}" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-slate-700 transition">📤 مشاركة</button>
+              <button type="button" data-report-offer="${D.escHtml(o.id)}" class="rounded-xl bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-rose-700 transition">🚩 إبلاغ</button>
             </div>
-            ${owner ? (isSold ? `
-              <span class="rounded-lg bg-rose-100 border border-rose-200 px-2 py-1 text-rose-800">✅ تم البيع (يختفي خلال ساعة)</span>
-            ` : `
+            ${owner ? `
               <div class="flex flex-wrap items-center gap-1">
-                <button type="button" data-live-loc-offer="${D.escHtml(o.id)}" class="rounded-lg ${state.liveOfferId === o.id ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'} px-2 py-1 transition">
+                <button type="button" data-live-loc-offer="${D.escHtml(o.id)}" class="rounded-xl ${state.liveOfferId === o.id ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'} px-2.5 py-1.5 transition">
                   ${state.liveOfferId === o.id ? '⏹️ إيقاف البث' : '📍 أنا هنا الآن'}
                 </button>
-                <button type="button" data-edit-price-offer="${D.escHtml(o.id)}" class="rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 text-blue-900 transition">🏷️ السعر</button>
-                <button type="button" data-mark-sold="${D.escHtml(o.id)}" class="rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 px-2 py-1 text-amber-950 transition">✅ تم البيع</button>
+                <button type="button" data-edit-price-offer="${D.escHtml(o.id)}" class="rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1.5 text-blue-900 transition">🏷️ السعر</button>
+                <button type="button" data-mark-sold="${D.escHtml(o.id)}" class="rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 px-2.5 py-1.5 text-amber-950 transition">✅ تم البيع</button>
               </div>
-            `) : ''}
+            ` : ''}
           </div>
         </article>
       `;
@@ -529,8 +580,8 @@
     renderCraftPriceGuide();
     const list = getFilteredCrafts();
     const specInfo = state.craftCat !== 'all' ? D.getCraftCatInfo(state.craftCat) : null;
-    $('craftListTitle').textContent = specInfo ? `${specInfo.icon} ${specInfo.label}` : '🛠️ أقرب الحرفيين المتاحين';
-    $('craftResultCount').textContent = `${list.length} حرفي • الأقرب أولاً`;
+    if ($('craftListTitle')) $('craftListTitle').textContent = specInfo ? `${specInfo.icon} ${specInfo.label}` : '🛠️ أقرب الحرفيين المتاحين';
+    if ($('craftResultCount')) $('craftResultCount').textContent = `${list.length} حرفي • الأقرب أولاً`;
 
     const box = $('craftList');
     if (!list.length) {
@@ -574,7 +625,7 @@
             ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
             ${ph ? `<a href="https://wa.me/216${ph}?text=${encodeURIComponent('مرحباً، وجدت رقمك على خوذ بايك وأحتاج خدمة: ' + sp.label)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
             <button type="button" data-focus-map="crafts:${D.escHtml(c.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2.5 px-2 text-xs font-extrabold text-[#132A23] transition"><span>🗺️</span><span>الخريطة</span></button>
-            ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 py-2.5 px-1.5 text-[11px] font-black text-blue-900 transition"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84.95 1.54 2.2 2.86 3.16 4.4.47.75.81 1.45 1.17 2.26.26.55.47 1.5 1.26 1.5s1-.95 1.25-1.5c.37-.81.7-1.51 1.17-2.26.96-1.53 2.21-2.85 3.16-4.4C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#FFFFFF"/><path fill="#4285F4" d="M12 2c3.87 0 7 3.13 7 7 0 1.3-.36 2.52-.98 3.57L12 9V2z" opacity="0.25"/></svg><span>قوقل ماب</span></a>` : '<span></span>'}
+            ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>🧭</span><span>قوقل ماب</span></a>` : '<span></span>'}
           </div>
         </article>
       `;
@@ -596,9 +647,9 @@
     const myUid = state.account && state.account.userId;
     const allOpen = state.emergencies.filter((e) => e.status === 'open').length;
     const list = getFilteredEmergencies();
-    $('emergBannerTitle').textContent = `⚡ صيانة عاجلة — ${state.gov}`;
-    $('openEmergencyCounter').textContent = String(allOpen);
-    $('navEmergBadge').textContent = String(allOpen);
+    if ($('emergBannerTitle')) $('emergBannerTitle').textContent = `⚡ صيانة عاجلة — ${state.gov}`;
+    if ($('openEmergencyCounter')) $('openEmergencyCounter').textContent = String(allOpen);
+    if ($('navEmergBadge')) $('navEmergBadge').textContent = String(allOpen);
 
     // 1) بلاغاتي الطارئة النشطة (تأكيد التنفيذ + زر إعادة فتح لحرفي آخر عند عدم الاتفاق على السعر)
     const myOwned = myUid ? state.emergencies.filter((e) => e.userId === myUid && (e.status === 'open' || e.status === 'claimed')) : [];
@@ -695,7 +746,7 @@
             <span class="shrink-0 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-1 text-[11px] font-black text-rose-800">📍 ${D.escHtml(e.gov)}${dist ? ' • ' + D.escHtml(dist) : ''}</span>
           </div>
 
-          ${e.imageUrl ? `<button type="button" data-zoom-img="${D.escHtml(e.imageUrl)}" data-zoom-title="⚡ ${D.escHtml(e.type)}" class="block w-full overflow-hidden rounded-2xl border border-rose-100 bg-slate-100 cursor-zoom-in"><img src="${D.escHtml(e.imageUrl)}" alt="صورة العطب" loading="lazy" class="h-44 w-full object-cover" /></button>` : ''}
+          ${e.imageUrl ? `<div class="overflow-hidden rounded-2xl border border-rose-100 bg-slate-100"><img src="${D.escHtml(e.imageUrl)}" alt="صورة العطب" loading="lazy" class="h-44 w-full object-cover" /></div>` : ''}
 
           <div class="rounded-2xl bg-rose-50/45 border-r-4 border-rose-500 px-3.5 py-2.5">
             <p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">${D.escHtml(e.desc)}</p>
@@ -724,17 +775,17 @@
       dashBox.classList.remove('hidden');
 
       const acc = state.account;
-      const roleLbl = acc.role === 'craftsman' ? '🛠️ حرفي / ورشة' : '🛒 معلن / بائع';
+      const roleLbl = acc.role === 'mobile_vendor' ? '🚚 متجول' : (acc.role === 'weekly_stall' ? '🎪 سوق أسبوعي' : '🛒 صاحب نصبة / محل');
       $('dashName').textContent = acc.name;
       $('dashMeta').textContent = `${roleLbl} • +216 ${acc.phone} • ${acc.gov}`;
       $('dashEmail').textContent = acc.email ? `📧 ${acc.email}` : '';
 
 
 
-      const myOffers = state.offers.filter((o) => isOfferOwner(o) && (o.status === 'active' || (o.status === 'sold' && C.isNonFoodCat(o.cat) && o.expiresAt > Date.now())));
+      const myOffers = state.offers.filter((o) => isOfferOwner(o) && o.status === 'active');
       const myCrafts = state.crafts.filter((c) => c.userId && c.userId === acc.userId);
       if ($('dashAddCraftBtn')) {
-        $('dashAddCraftBtn').classList.toggle('hidden', myCrafts.length > 0);
+        $('dashAddCraftBtn') && $('dashAddCraftBtn').classList.toggle('hidden', myCrafts.length > 0);
       }
       const items = [
         ...myOffers.map((o) => `
@@ -743,15 +794,11 @@
               <span class="truncate font-black">🧺 ${D.escHtml(o.title)} (${D.escHtml(o.price)} د.ت)</span>
               <span class="shrink-0 text-[10px] font-bold text-amber-800">${D.escHtml(D.formatRemaining(o.expiresAt))}</span>
             </div>
-            ${o.status === 'sold' ? `
-              <span class="inline-block rounded-lg bg-rose-100 text-rose-800 px-2 py-1 text-[10px] font-extrabold">✅ تم البيع — يختفي ${D.escHtml(D.formatRemaining(o.expiresAt))}</span>
-            ` : `
-              <div class="flex flex-wrap items-center gap-1">
-                <button type="button" data-live-loc-offer="${D.escHtml(o.id)}" class="rounded-lg ${state.liveOfferId === o.id ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-900'} px-2 py-1 text-[10px] font-extrabold">${state.liveOfferId === o.id ? '⏹️ إيقاف البث' : '📍 أنا هنا الآن'}</button>
-                <button type="button" data-edit-price-offer="${D.escHtml(o.id)}" class="rounded-lg bg-blue-100 text-blue-900 px-2 py-1 text-[10px] font-extrabold">🏷️ تعديل السعر</button>
-                <button type="button" data-mark-sold="${D.escHtml(o.id)}" class="rounded-lg bg-amber-100 text-amber-950 px-2 py-1 text-[10px] font-extrabold">✅ تم البيع</button>
-              </div>
-            `}
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" data-live-loc-offer="${D.escHtml(o.id)}" class="rounded-lg ${state.liveOfferId === o.id ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-900'} px-2 py-1 text-[10px] font-extrabold">${state.liveOfferId === o.id ? '⏹️ إيقاف البث' : '📍 أنا هنا الآن'}</button>
+              <button type="button" data-edit-price-offer="${D.escHtml(o.id)}" class="rounded-lg bg-blue-100 text-blue-900 px-2 py-1 text-[10px] font-extrabold">🏷️ تعديل السعر</button>
+              <button type="button" data-mark-sold="${D.escHtml(o.id)}" class="rounded-lg bg-amber-100 text-amber-950 px-2 py-1 text-[10px] font-extrabold">✅ تم البيع</button>
+            </div>
           </div>
         `),
         ...myCrafts.map((c) => `
@@ -811,7 +858,8 @@
   }
 
   function renderAll(mapFocus) {
-    $('locStatusTxt').textContent = `الولاية: ${state.gov}`;
+    if ($('locStatusTxt')) $('locStatusTxt').textContent = state.gov ? `الموقع: ${state.gov}` : 'الموقع: تلقائي';
+    updateLocationLabels();
     renderCategoryBars();
     renderMarket();
     renderCrafts();
@@ -833,15 +881,7 @@
   }
 
   function toggleVehicleFields() {
-    const cat = $('ofCat').value;
-    $('vehicleSpecsBox').classList.toggle('hidden', cat !== 'vehicles');
-    const durSel = $('ofDurationHours');
-    if (durSel) {
-      const opt72 = durSel.querySelector('option[value="72"]');
-      const nonFood = C.isNonFoodCat(cat);
-      if (opt72) opt72.hidden = !nonFood;
-      durSel.value = nonFood ? '72' : (durSel.value === '72' ? '24' : durSel.value);
-    }
+    $('vehicleSpecsBox') && $('vehicleSpecsBox').classList.toggle('hidden', $('ofCat').value !== 'vehicles');
   }
 
   function openModal(id) {
@@ -852,7 +892,7 @@
     $(id).classList.remove('hidden');
     if (id === 'emergencyModal') {
       if (P) P.clearConsentError('emPrivacyCheck');
-      $('emGov').value = state.gov;
+      if ($('emGov')) $('emGov').value = state.gov;
       $('emPhone').value = (state.account && state.account.phone) || '';
       state.pendingEmPhoto = null;
       $('emPhotoPreview').classList.add('hidden');
@@ -873,7 +913,7 @@
       });
     } else if (id === 'offerModal') {
       if (P) P.clearConsentError('offerPrivacyCheck');
-      $('ofGov').value = state.gov;
+      if ($('ofGov')) $('ofGov').value = state.gov;
       $('ofPhone').value = (state.account && state.account.phone) || '';
       $('ofSeller').value = (state.account && state.account.name) || '';
       $('ofDurationHours').value = '24';
@@ -894,25 +934,25 @@
       }
       const editing = state.editingCraftId ? state.crafts.find((x) => x.id === state.editingCraftId) : null;
       if (editing) {
-        $('craftModalTitle').textContent = '✏️ تعديل بطاقة الحرفي';
-        $('crSubmitBtn').textContent = 'حفظ التعديلات';
-        $('crName').value = editing.name || '';
-        $('crSpec').value = editing.spec || '';
-        $('crSpec').disabled = true;
-        $('crGov').value = editing.gov || state.gov;
-        $('crPhone').value = editing.phone || '';
-        $('crArea').value = editing.area || '';
-        $('crNote').value = editing.note || '';
+        if ($('craftModalTitle')) $('craftModalTitle').textContent = '✏️ تعديل بطاقة الحرفي';
+        if ($('crSubmitBtn')) $('crSubmitBtn').textContent = 'حفظ التعديلات';
+        if ($('crName')) $('crName').value = editing.name || '';
+        if ($('crSpec')) $('crSpec').value = editing.spec || '';
+        if ($('crSpec')) $('crSpec').disabled = true;
+        if ($('crGov')) $('crGov').value = editing.gov || state.gov;
+        if ($('crPhone')) $('crPhone').value = editing.phone || '';
+        if ($('crArea')) $('crArea').value = editing.area || '';
+        if ($('crNote')) $('crNote').value = editing.note || '';
       } else {
         state.editingCraftId = null;
-        $('craftModalTitle').textContent = '🛠️ تسجيل حرفي أو ورشة';
-        $('crSubmitBtn').textContent = 'حفظ وإظهار في دليل الحرفيين';
-        $('crSpec').disabled = false;
-        $('crGov').value = state.gov;
-        $('crPhone').value = (state.account && state.account.phone) || '';
-        $('crName').value = (state.account && state.account.name) || '';
-        $('crArea').value = '';
-        $('crNote').value = '';
+        if ($('craftModalTitle')) $('craftModalTitle').textContent = '🛠️ تسجيل حرفي أو ورشة';
+        if ($('crSubmitBtn')) $('crSubmitBtn').textContent = 'حفظ وإظهار في دليل الحرفيين';
+        if ($('crSpec')) $('crSpec').disabled = false;
+        if ($('crGov')) $('crGov').value = state.gov;
+        if ($('crPhone')) $('crPhone').value = (state.account && state.account.phone) || '';
+        if ($('crName')) $('crName').value = (state.account && state.account.name) || '';
+        if ($('crArea')) $('crArea').value = '';
+        if ($('crNote')) $('crNote').value = '';
       }
     }
   }
@@ -960,7 +1000,7 @@
   }
 
   // ==================== EVENTS ====================
-  $('govSelect').addEventListener('change', async (e) => {
+  if ($('govSelect')) $('govSelect').addEventListener('change', async (e) => {
     state.gov = e.target.value;
     state.userCoords = null;
     state.marketLimit = 15;
@@ -978,25 +1018,8 @@
     if (await D.syncFromSupabase(state, true)) renderAll();
   });
 
-  $('geoBtn').addEventListener('click', () => {
-    if (!navigator.geolocation) return showToast('⚠️ المتصفح لا يدعم تحديد الموقع؛ يمكنك اختيار الولاية يدوياً.');
-    showToast('📡 جاري تحديد موقعك الجغرافي...');
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        state.userCoords = { lat: latitude, lng: longitude };
-        const best = D.detectNearestGov(latitude, longitude);
-        state.gov = best.ar;
-        $('govSelect').value = state.gov;
-        D.lsSet(D.STORE_KEYS.prefs, { gov: state.gov, radius: state.radius });
-        renderAll();
-        showToast(`✓ تم ربط موقعك بولاية ${state.gov} وترتيب الأقرب أولاً`);
-        if (await D.syncFromSupabase(state, true)) renderAll();
-      },
-      () => showToast('⚠️ تعذر قراءة GPS؛ تم الإبقاء على ولاية ' + state.gov),
-      { enableHighAccuracy: true, timeout: 7000 }
-    );
-  });
+  $('geoBtn').addEventListener('click', () => detectUserLocationAuto(false));
+  if ($('accDetectGpsBtn')) $('accDetectGpsBtn').addEventListener('click', () => detectUserLocationAuto(false));
 
   $('marketShowAllBtn').addEventListener('click', () => {
     state.marketCat = 'all';
@@ -1070,7 +1093,7 @@
     state.craftSearch = e.target.value || '';
     renderCrafts();
   }
-  ['input', 'search', 'keyup'].forEach((ev) => $('craftSearch').addEventListener(ev, onCraftSearchChange));
+  ['input', 'search', 'keyup'].forEach((ev) => if ($('craftSearch')) $('craftSearch').addEventListener(ev, onCraftSearchChange));
 
   $('ofCat').addEventListener('change', toggleVehicleFields);
 
@@ -1127,46 +1150,40 @@
     closeModal('shareModal');
   });
 
-  async function triggerNativeShareSheet(item, kind) {
-    const { url, text } = buildShareText(item, kind);
-    const title = item.title || item.type || 'خوذ بايك';
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share) {
-      try {
-        await window.Capacitor.Plugins.Share.share({
-          title,
-          text,
-          url,
-          dialogTitle: 'مشاركة عبر'
-        });
-        return true;
-      } catch (err) {
-        if (err && String(err.message || '').toLowerCase().includes('cancel')) return true;
-      }
-    }
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, text, url });
-        return true;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return true;
-      }
-    }
-    return false;
-  }
-
-  $('shareMsgBtn').addEventListener('click', async () => {
+  $('shareMsgBtn').addEventListener('click', () => {
     if (!state.shareTarget) return;
     const { url, text } = buildShareText(state.shareTarget, state.shareKind);
+
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).catch(() => {});
     }
+
     closeModal('shareModal');
 
-    // في الأندرويد وChrome نفتح نافذة المشاركة الأصلية أولاً (تظهر فيها أيقونة ماسنجر مباشرة)
-    if (await triggerNativeShareSheet(state.shareTarget, state.shareKind)) return;
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share) {
+      window.Capacitor.Plugins.Share.share({ title: state.shareTarget.title || 'خوذ بايك', text, url }).catch(() => {});
+      return;
+    }
 
-    // بديل احتياطي لفتح رابط ماسنجر
-    window.open(`https://www.facebook.com/dialog/send?link=${encodeURIComponent(url)}&app_id=291494419107518&redirect_uri=${encodeURIComponent(url)}`, '_blank', 'noopener');
+    if (navigator.share) {
+      navigator.share({ title: state.shareTarget.title || 'خوذ بايك', text, url }).catch((err) => {
+        if (err && err.name === 'AbortError') return;
+        const isAndroid = /android/i.test(navigator.userAgent);
+        if (isAndroid) {
+          window.location.href = `intent://send/#Intent;scheme=fb-messenger;package=com.facebook.orca;S.android.intent.extra.TEXT=${encodeURIComponent(text)};end`;
+        } else {
+          window.open(`fb-messenger://share/?link=${encodeURIComponent(url)}`, '_blank', 'noopener');
+        }
+      });
+      return;
+    }
+
+    const isAndroid = /android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      window.location.href = `intent://send/#Intent;scheme=fb-messenger;package=com.facebook.orca;S.android.intent.extra.TEXT=${encodeURIComponent(text)};end`;
+    } else {
+      window.open(`fb-messenger://share/?link=${encodeURIComponent(url)}`, '_blank', 'noopener');
+    }
   });
 
   $('shareWaBtn').addEventListener('click', () => {
@@ -1190,25 +1207,23 @@
 
   $('shareNativeBtn').addEventListener('click', async () => {
     if (!state.shareTarget) return;
-    closeModal('shareModal');
-    if (await triggerNativeShareSheet(state.shareTarget, state.shareKind)) return;
+    const { url, text } = buildShareText(state.shareTarget, state.shareKind);
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share) {
+      try {
+        await window.Capacitor.Plugins.Share.share({ title: state.shareTarget.title, text, url });
+        closeModal('shareModal');
+        return;
+      } catch (_) {}
+    }
+    if (navigator.share) {
+      navigator.share({ title: state.shareTarget.title, text, url }).catch(() => {});
+      closeModal('shareModal');
+      return;
+    }
     showToast('💡 استخدم زر فيسبوك أو واتساب أو نسخ النص.');
   });
 
   document.addEventListener('click', async (e) => {
-    const qCat = e.target.closest('[data-quick-cat]');
-    if (qCat) {
-      state.marketCat = qCat.dataset.quickCat;
-      state.showMarketCatGrid = false;
-      state.showFavsOnly = false;
-      state.showFavsPanel = false;
-      state.marketLimit = 15;
-      switchTab('market');
-      renderCategoryBars();
-      renderMarket();
-      return;
-    }
-
     const navBtn = e.target.closest('[data-tab]');
     if (navBtn) return switchTab(navBtn.dataset.tab);
 
@@ -1262,9 +1277,9 @@
       return;
     }
 
-    if (e.target.closest('[data-expand-all]')) {
-      state.radius = 'all';
-      $('radiusSelect').value = 'all';
+    if (e.target.closest('[data-expand-radius]')) {
+      state.radius = '100';
+      if ($('radiusSelect')) $('radiusSelect').value = '100';
       D.lsSet(D.STORE_KEYS.prefs, { gov: state.gov, radius: state.radius });
       renderAll();
       if (await D.syncFromSupabase(state, true)) renderAll();
@@ -1322,33 +1337,16 @@
       return;
     }
 
-    const zoomBtn = e.target.closest('[data-zoom-img]');
-    if (zoomBtn) {
-      const src = zoomBtn.dataset.zoomImg;
-      const title = zoomBtn.dataset.zoomTitle || '';
-      if (src && $('imgZoomTarget')) {
-        $('imgZoomTarget').src = src;
-        $('imgZoomTarget').alt = title;
-        if ($('imgZoomCaption')) $('imgZoomCaption').textContent = title;
-        openModal('imgZoomModal');
-      }
-      return;
-    }
-
     const soldBtn = e.target.closest('[data-mark-sold]');
     if (soldBtn) {
       const id = soldBtn.dataset.markSold;
-      const target = state.offers.find((o) => o.id === id);
-      const isNonFood = Boolean(target && C.isNonFoodCat(target.cat));
       if (state.liveOfferId === id) stopLiveLocationBroadcast(true);
-      const res = await D.markOfferSold(id, state.account && state.account.userId, isNonFood);
+      const res = await D.markOfferSold(id, state.account && state.account.userId);
       if (!res.ok) return showToast('⚠️ تعذر تحديث حالة الإعلان: ' + (res.error || 'حاول مجدداً'));
-      state.offers = state.offers.map((o) => o.id === id ? { ...o, status: 'sold', liveLocation: false, expiresAt: res.expiresAt } : o);
+      state.offers = state.offers.map((o) => o.id === id ? { ...o, status: 'sold', liveLocation: false } : o);
       D.lsSet(D.STORE_KEYS.offers, state.offers);
       renderAll();
-      showToast(isNonFood
-        ? '✅ تم تحديد العرض كمباع — سيظهر بشارة «تم البيع» ويختفي تلقائياً بعد ساعة.'
-        : '✅ تم تحديد الإعلان كمباع وإخفاؤه من السوق.');
+      showToast('✅ تم تحديد الإعلان كمباع وإخفاؤه من السوق.');
       return;
     }
 
@@ -1510,15 +1508,15 @@
     }
   });
 
-  $('openEmergencyModalBtn').addEventListener('click', () => openModal('emergencyModal'));
+  if ($('openEmergencyModalBtn')) $('openEmergencyModalBtn').addEventListener('click', () => openModal('emergencyModal'));
   $('openOfferModalBtn').addEventListener('click', () => openModal('offerModal'));
-  $('openCraftModalBtn').addEventListener('click', () => { state.editingCraftId = null; openModal('craftModal'); });
+  if ($('openCraftModalBtn')) $('openCraftModalBtn').addEventListener('click', () => { state.editingCraftId = null; openModal('craftModal'); });
   $('dashAddOfferBtn').addEventListener('click', () => openModal('offerModal'));
-  $('dashAddCraftBtn').addEventListener('click', () => { state.editingCraftId = null; openModal('craftModal'); });
+  if ($('dashAddCraftBtn')) $('dashAddCraftBtn').addEventListener('click', () => { state.editingCraftId = null; openModal('craftModal'); });
   $('openTermsBtn').addEventListener('click', () => openModal('termsModal'));
   $('openDeleteAccModalBtn').addEventListener('click', () => openModal('deleteAccountModal'));
 
-  $('emGov').addEventListener('change', (e) => {
+  if ($('emGov')) $('emGov').addEventListener('change', (e) => {
     const g = D.getGovObj(e.target.value);
     state.pickerCoords = { lat: g.lat, lng: g.lng };
     state.emLocationConfirmed = false;
@@ -1526,7 +1524,7 @@
     updateEmDistancePreview();
   });
 
-  $('emUseGpsBtn').addEventListener('click', () => {
+  if ($('emUseGpsBtn')) $('emUseGpsBtn').addEventListener('click', () => {
     if (!navigator.geolocation) return showToast('⚠️ GPS غير متاح، اضغط مباشرة على الخريطة لتأكيد موقعك.');
     showToast('📡 جاري التقاط موقعك عبر GPS...');
     navigator.geolocation.getCurrentPosition(
@@ -1555,11 +1553,11 @@
     e.preventDefault();
     if (P && !P.validateConsent('accPrivacyCheck')) return;
     const ph = D.cleanPhone($('accPhone').value);
-    if (!D.isValidTnPhone(ph)) {
-      return showToast('⚠️ رقم الهاتف التونسي إجباري ويجب أن يكون 8 أرقام صحيحة.');
+    if (!ph || ph.length < 8) {
+      return showToast('⚠️ يرجى إدخال رقم هاتف صحيح للتواصل.');
     }
     const name = $('accName').value.trim();
-    if (!name) return showToast('⚠️ يرجى إدخال الاسم أو اسم الورشة.');
+    if (!name) return showToast('⚠️ يرجى إدخال الاسم أو اسم النشاط.');
 
     const now = Date.now();
     const acc = {
@@ -1568,7 +1566,7 @@
       name,
       role: $('accRole').value,
       phone: ph,
-      gov: state.gov,
+      gov: state.gov || 'موقع GPS',
       createdAt: now,
       trialEndsAt: now + 60 * 24 * C.HR,
       verified: true
@@ -1643,7 +1641,7 @@
       const newEm = {
         id: 'em-' + Date.now(),
         type: $('emType').value,
-        gov: $('emGov').value,
+        gov: ($('emGov') && $('emGov').value) || state.gov,
         desc,
         phone: ph,
         imageUrl,
@@ -1679,8 +1677,8 @@
     if (P && !P.validateConsent('offerPrivacyCheck')) return;
 
     const ph = D.cleanPhone($('ofPhone').value || state.account.phone);
-    if (!D.isValidTnPhone(ph)) {
-      return showToast('⚠️ يرجى إدخال رقم هاتف تونسي صحيح (8 أرقام).');
+    if (!ph || ph.length < 8) {
+      return showToast('⚠️ يرجى إدخال رقم هاتف صحيح للتواصل.');
     }
     const title = $('ofTitle').value.trim();
     const rawDesc = $('ofDesc').value.trim();
@@ -1691,16 +1689,15 @@
     const mod = D.checkContentModeration(`${title} ${rawDesc} ${$('ofSeller').value}`);
     if (!mod.ok) return showToast(mod.reason);
 
-    const isNonFood = C.isNonFoodCat($('ofCat').value);
-    const maxDur = isNonFood ? (C.NON_FOOD_TTL_HOURS || 72) : (C.OFFER_TTL_HOURS || 24);
-    const durHrs = Math.min(maxDur, Math.max(1, Number($('ofDurationHours').value) || maxDur));
+    const durHrs = Math.min(24, Math.max(1, Number($('ofDurationHours').value) || 24));
     const submitBtn = $('ofSubmitBtn');
     submitBtn.disabled = true;
     submitBtn.textContent = '⏳ جاري رفع الصورة ونشر العرض...';
     try {
-      const g = D.getGovObj($('ofGov').value);
-      const lat = state.offerCoords ? state.offerCoords.lat : g.lat;
-      const lng = state.offerCoords ? state.offerCoords.lng : g.lng;
+      const ofGovVal = ($('ofGov') && $('ofGov').value) || state.gov || (state.account && state.account.gov) || 'موقع GPS';
+      const refPt = state.offerCoords || getReferencePoint();
+      const lat = refPt.lat;
+      const lng = refPt.lng;
 
       let imageUrl = '';
       if (state.pendingOfferPhoto) {
@@ -1726,7 +1723,7 @@
         cat: $('ofCat').value,
         price,
         prevPrice: null,
-        gov: $('ofGov').value,
+        gov: ofGovVal,
         phone: ph,
         seller: $('ofSeller').value.trim(),
         desc,
@@ -1747,24 +1744,24 @@
       state.pendingOfferPhoto = null;
       closeModal('offerModal');
       renderAll();
-      showToast(`✓ تم نشر عرضك (يُحذف تلقائياً بعد ${durHrs === 72 ? '3 أيام' : durHrs + ' ساعة'})`);
+      showToast(`✓ تم نشر عرضك (يُحذف تلقائياً بعد ${durHrs} ساعة)`);
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = 'نشر العرض الآن';
     }
   });
 
-  $('craftForm').addEventListener('submit', async (e) => {
+  if ($('craftForm')) $('craftForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!requireActiveAccount()) return;
     if (P && !P.validateConsent('craftPrivacyCheck')) return;
-    const ph = D.cleanPhone($('crPhone').value || state.account.phone);
+    const ph = D.cleanPhone(if ($('crPhone')) $('crPhone').value || state.account.phone);
     if (!D.isValidTnPhone(ph)) {
       return showToast('⚠️ يرجى إدخال رقم هاتف تونسي صحيح (8 أرقام).');
     }
-    const name = $('crName').value.trim();
-    const area = $('crArea').value.trim();
-    const note = $('crNote').value.trim();
+    const name = if ($('crName')) $('crName').value.trim();
+    const area = if ($('crArea')) $('crArea').value.trim();
+    const note = if ($('crNote')) $('crNote').value.trim();
     const mod = D.checkContentModeration(`${name} ${area} ${note}`);
     if (!mod.ok) return showToast(mod.reason);
 
@@ -1778,21 +1775,21 @@
         showToast('🔒 هذا الحساب مسجّل بالفعل باختصاص محدد ولا يمكن تسجيل اختصاص ثانٍ.');
         return;
       }
-      const g = D.getGovObj($('crGov').value);
+      const g = D.getGovObj(if ($('crGov')) $('crGov').value);
       if (state.editingCraftId) {
         const existing = state.crafts.find((x) => x.id === state.editingCraftId);
-        const lockedSpec = (existing && existing.spec) ? existing.spec : $('crSpec').value;
+        const lockedSpec = (existing && existing.spec) ? existing.spec : if ($('crSpec')) $('crSpec').value;
         const updatedCr = {
           ...(existing || {}),
           id: state.editingCraftId,
           name,
           spec: lockedSpec,
-          gov: $('crGov').value,
+          gov: if ($('crGov')) $('crGov').value,
           area,
           phone: ph,
           note,
-          lat: (existing && existing.gov === $('crGov').value && Number.isFinite(Number(existing.lat))) ? existing.lat : g.lat,
-          lng: (existing && existing.gov === $('crGov').value && Number.isFinite(Number(existing.lng))) ? existing.lng : g.lng
+          lat: (existing && existing.gov === if ($('crGov')) $('crGov').value && Number.isFinite(Number(existing.lat))) ? existing.lat : g.lat,
+          lng: (existing && existing.gov === if ($('crGov')) $('crGov').value && Number.isFinite(Number(existing.lng))) ? existing.lng : g.lng
         };
         const res = await D.updateCraft(updatedCr, state.account.userId);
         if (!res.ok) return showToast('⚠️ تعذر تعديل البطاقة: ' + (res.error || 'حاول مجدداً'));
@@ -1806,8 +1803,8 @@
         const newCr = {
           id: 'cr-' + Date.now(),
           name,
-          spec: $('crSpec').value,
-          gov: $('crGov').value,
+          spec: if ($('crSpec')) $('crSpec').value,
+          gov: if ($('crGov')) $('crGov').value,
           area,
           phone: ph,
           note,
@@ -1855,6 +1852,7 @@
       P.renderConsentField('emPrivacySlot', 'emPrivacyCheck', 'emergency');
     }
     renderAll();
+    detectUserLocationAuto(true);
     if (D.isSupabaseConnected()) {
       $('syncBadge').textContent = '🟢 متصل بـ Supabase';
       const [authUser, synced] = await Promise.all([D.getAuthUser(), D.syncFromSupabase(state, true)]);
@@ -1887,9 +1885,9 @@
       if (!oid) return;
       state.sharedOfferId = oid;
       let target = state.offers.find((o) => String(o.id) === String(oid));
-      if (!target && state.radius !== 'all') {
-        state.radius = 'all';
-        $('radiusSelect').value = 'all';
+      if (!target && state.radius !== '100') {
+        state.radius = '100';
+        if ($('radiusSelect')) $('radiusSelect').value = '100';
         if (D.isSupabaseConnected()) await D.syncFromSupabase(state, true);
         target = state.offers.find((o) => String(o.id) === String(oid));
       }
