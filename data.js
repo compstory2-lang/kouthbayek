@@ -1,29 +1,17 @@
-// خوذ بايك — طبقة البيانات والأمان والبث الحي وتعديل السعر السريع وRealtime ومراسلة الإدارة (v1.5-TN)
-window.KB_DATA = (() => {
+// وسيطك — طبقة البيانات والاتصال السحابي والهواتف والعملات الدولية (data.js)
+(() => {
   'use strict';
 
-  const C = window.KB_CONFIG;
-  const STORE_KEYS = {
-    prefs: 'kb_v11_prefs',
-    offers: 'kb_v11_offers',
-    crafts: 'kb_v11_crafts',
-    emergencies: 'kb_v11_emergencies',
-    account: 'kb_v11_account',
-    claimed: 'kb_v11_claimed',
-    favCats: 'kb_v14_fav_cats'
-  };
+  const C = window.KB_CONFIG || {};
 
-  let sbClient = null;
-  if (C.SUPABASE.url && C.SUPABASE.anonKey && window.supabase && typeof window.supabase.createClient === 'function') {
-    sbClient = window.supabase.createClient(C.SUPABASE.url, C.SUPABASE.anonKey, {
-      auth: {
-        flowType: 'pkce',
-        detectSessionInUrl: true,
-        persistSession: true,
-        autoRefreshToken: true
-      }
-    });
-  }
+  const STORE_KEYS = {
+    prefs: 'ws_prefs_v2',
+    favCats: 'ws_fav_cats_v2',
+    offers: 'ws_offers_v2',
+    crafts: 'ws_crafts_v2',
+    emergencies: 'ws_emergencies_v2',
+    account: 'ws_account_v2'
+  };
 
   function lsGet(key, fallback) {
     try {
@@ -35,15 +23,13 @@ window.KB_DATA = (() => {
   }
 
   function lsSet(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
-  }
-
-  function lsRemove(key) {
-    try { localStorage.removeItem(key); } catch (_) {}
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
   }
 
   function escHtml(str) {
-    return String(str == null ? '' : str)
+    return String(str ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -52,125 +38,169 @@ window.KB_DATA = (() => {
   }
 
   function normalizeAr(str) {
-    return String(str == null ? '' : str)
-      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    return String(str || '')
+      .toLowerCase()
       .replace(/[أإآ]/g, 'ا')
       .replace(/ة/g, 'ه')
       .replace(/ى/g, 'ي')
-      .toLowerCase()
+      .replace(/[ً-ٟ]/g, '')
       .trim();
   }
 
-  function checkContentModeration(text) {
-    const norm = normalizeAr(text);
-    if (!norm || norm.length < 3) {
-      return { ok: false, reason: '⚠️ يرجى كتابة وصف واضح ومناسب قبل النشر.' };
+  function getCountryMeta(code) {
+    const cc = String(code || 'TN').toUpperCase();
+    const found = C.COUNTRY_META && C.COUNTRY_META[cc];
+    if (found) return { code: cc, ...found };
+    return { code: cc || 'TN', ...(C.DEFAULT_COUNTRY || { ar: 'تونس', dial: '+216', currency: 'د.ت', minDigits: 7, maxDigits: 15 }) };
+  }
+
+  function cleanPhone(raw) {
+    const s = String(raw || '').trim();
+    const hasPlus = s.startsWith('+');
+    const digits = s.replace(/\D+/g, '');
+    if (!digits) return '';
+    return hasPlus ? '+' + digits : digits;
+  }
+
+  function formatIntlPhoneForCall(rawPhone, defaultDial) {
+    const cleaned = cleanPhone(rawPhone);
+    if (!cleaned) return '';
+    if (cleaned.startsWith('+')) return cleaned;
+    if (cleaned.startsWith('00')) return '+' + cleaned.slice(2);
+    const dial = String(defaultDial || '+216').trim();
+    const dialDigits = dial.replace(/\D+/g, '');
+    // If local number already starts with the country dial digits (e.g. 21655192340 or 21891...)
+    if (dialDigits && cleaned.startsWith(dialDigits) && cleaned.length >= dialDigits.length + 7) {
+      return '+' + cleaned;
     }
-    const rules = C.MODERATION_RULES || {};
-    const groups = [
-      { list: rules.alcohol || [], msg: '🚫 يُمنع نشر إعلانات الخمور والمشروبات الكحولية على «خوذ بايك».' },
-      { list: rules.contraband || [], msg: '🚫 يُمنع نشر الممنوعات أو المواد غير القانونية على «خوذ بايك».' },
-      { list: rules.profanity || [], msg: '🚫 يرجى احترام الآداب العامة؛ تم رصد ألفاظ غير لائقة في النص.' }
-    ];
-    for (const g of groups) {
-      for (const word of g.list) {
-        const w = normalizeAr(word);
-        if (w && norm.includes(w)) {
-          return { ok: false, reason: g.msg };
-        }
-      }
-    }
-    return { ok: true, reason: '' };
+    // Strip leading trunk '0' (e.g. 06... in France/Morocco/Algeria -> +336...)
+    const localNoZero = cleaned.replace(/^0+/, '');
+    return (dial.startsWith('+') ? dial : '+' + dialDigits) + localNoZero;
   }
 
-  function cleanPhone(p) {
-    let digits = String(p || '').replace(/\D/g, '');
-    if (digits.startsWith('00216')) digits = digits.slice(5);
-    else if (digits.startsWith('216') && digits.length >= 11) digits = digits.slice(3);
-    return digits.length > 8 ? digits.slice(-8) : digits;
+  function formatIntlPhoneForWa(rawPhone, defaultDial) {
+    return formatIntlPhoneForCall(rawPhone, defaultDial).replace(/\D+/g, '');
   }
 
-  function isValidTnPhone(p) {
-    return /^[234579]\d{7}$/.test(cleanPhone(p));
+  function isValidGlobalPhone(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D+/g, '');
+    return digits.length >= 7 && digits.length <= 15;
   }
 
-  function haversineKm(lat1, lng1, lat2, lng2) {
-    const R = 6371;
+  function isValidTnPhone(rawPhone) {
+    return isValidGlobalPhone(rawPhone);
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
     const toRad = (d) => (d * Math.PI) / 180;
+    const R = 6371;
     const dLat = toRad(lat2 - lat1);
-    const dLng = toRad(lng2 - lng1);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  function getGovObj(arName) {
-    return C.TN_GOVERNORATES.find((g) => g.ar === arName) || C.TN_GOVERNORATES[0];
+  function getGovObj(name) {
+    const list = C.TN_GOVERNORATES || [];
+    return list.find((g) => g.ar === name) || list[18] || { ar: name || 'قابس', lat: 33.8815, lng: 10.0982 };
   }
 
   function detectNearestGov(lat, lng) {
-    let best = C.TN_GOVERNORATES[0];
-    let bestD = Infinity;
-    C.TN_GOVERNORATES.forEach((g) => {
+    const list = C.TN_GOVERNORATES || [];
+    let best = list[0] || { ar: 'تونس', lat: 36.8065, lng: 10.1815 };
+    let minD = Infinity;
+    for (const g of list) {
       const d = haversineKm(lat, lng, g.lat, g.lng);
-      if (d < bestD) { bestD = d; best = g; }
-    });
+      if (d < minD) {
+        minD = d;
+        best = g;
+      }
+    }
     return best;
   }
 
-  function formatRemaining(expiresAt) {
-    const diff = expiresAt - Date.now();
-    if (diff <= 0) return 'منتهي';
-    const totalHrs = Math.floor(diff / 3600000);
-    const days = Math.floor(totalHrs / 24);
-    const hrs = totalHrs % 24;
-    const mins = Math.floor((diff % 3600000) / 60000);
-    if (days >= 1) return `متبقي ${days}ي ${hrs}س`;
-    if (hrs >= 1) return `متبقي ${hrs}س ${mins}د`;
-    return `متبقي ${Math.max(1, mins)} دق`;
-  }
-
-  function formatAgo(ts) {
-    const mins = Math.max(1, Math.floor((Date.now() - ts) / 60000));
-    if (mins < 60) return `منذ ${mins} دق`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `منذ ${hrs} سا`;
-    return `منذ ${Math.floor(hrs / 24)} ي`;
-  }
-
   function getMarketCatInfo(id) {
-    return C.MARKET_CATS.find((c) => c.id === id) || C.MARKET_CATS[0];
+    const list = C.MARKET_CATS || [];
+    return list.find((c) => c.id === id) || { id: id || 'other', label: 'عروض متنوعة', icon: '🧺' };
   }
 
   function getCraftCatInfo(id) {
-    return C.CRAFT_CATS.find((c) => c.id === id) || C.CRAFT_CATS[0];
+    const list = C.CRAFT_CATS || [];
+    return list.find((c) => c.id === id) || { id: id || 'all', label: 'بائع', icon: '🧺' };
   }
 
-  function compressImageFile(file, maxDim = 680, maxBytes = 55000) {
+  function formatRemaining(expiresAt) {
+    if (!expiresAt) return '24 س';
+    const diff = Number(expiresAt) - Date.now();
+    if (diff <= 0) return 'منتهي';
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins} د`;
+    const hrs = Math.floor(mins / 60);
+    const remM = mins % 60;
+    return remM ? `${hrs} س ${remM} د` : `${hrs} س`;
+  }
+
+  function formatAgo(createdAt) {
+    const diff = Math.max(0, Date.now() - Number(createdAt || Date.now()));
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'الآن';
+    if (mins < 60) return `منذ ${mins} د`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `منذ ${hrs} س`;
+    return `منذ ${Math.floor(hrs / 24)} ي`;
+  }
+
+  function checkContentModeration(text) {
+    const t = normalizeAr(text);
+    const banned = ['خمر', 'خمور', 'كحول', 'مخدرات', 'زطلة', 'قنب', 'سلاح', 'مسدس'];
+    for (const w of banned) {
+      if (t.includes(normalizeAr(w))) {
+        return { ok: false, reason: '⚠️ هذا المحتوى مخالف لشروط الاستخدام ولا يُسمح بنشره.' };
+      }
+    }
+    return { ok: true };
+  }
+
+  async function compressImageFile(file, maxDim = 680, maxBytes = 55000) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+      reader.onerror = () => reject(new Error('read_error'));
       reader.onload = () => {
         const img = new Image();
-        img.onerror = () => reject(new Error('ملف الصورة غير صالح'));
+        img.onerror = () => reject(new Error('img_error'));
         img.onload = () => {
-          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-          const w = Math.max(1, Math.round(img.width * scale));
-          const h = Math.max(1, Math.round(img.height * scale));
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
           const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
 
-          let quality = 0.72;
-          let dataUrl = canvas.toDataURL('image/jpeg', quality);
-          while (dataUrl.length * 0.75 > maxBytes && quality > 0.28) {
-            quality -= 0.08;
-            dataUrl = canvas.toDataURL('image/jpeg', quality);
+          let q = 0.78;
+          let dataUrl = canvas.toDataURL('image/jpeg', q);
+          while (dataUrl.length * 0.75 > maxBytes && q > 0.32) {
+            q -= 0.1;
+            dataUrl = canvas.toDataURL('image/jpeg', q);
           }
-          canvas.toBlob((blob) => {
-            resolve({ dataUrl, blob, sizeKb: Math.round(((blob && blob.size) || (dataUrl.length * 0.75)) / 1024) });
-          }, 'image/jpeg', quality);
+          fetch(dataUrl)
+            .then((r) => r.blob())
+            .then((blob) => {
+              resolve({ dataUrl, blob, sizeKb: Math.max(1, Math.round(blob.size / 1024)) });
+            })
+            .catch(reject);
         };
         img.src = reader.result;
       };
@@ -178,96 +208,73 @@ window.KB_DATA = (() => {
     });
   }
 
-  async function uploadOfferImage(blob, userId, prefix = 'of') {
-    if (!sbClient || !blob || !userId) {
-      return { ok: false, url: '', error: 'يجب تسجيل الدخول لرفع الصور' };
+  // ==================== SUPABASE CLIENT ====================
+  let sb = null;
+  function getSb() {
+    if (sb) return sb;
+    if (window.supabase && C.SUPABASE_URL && C.SUPABASE_ANON_KEY && !String(C.SUPABASE_ANON_KEY).includes('YOUR_')) {
+      sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
     }
-    try {
-      const safeUid = String(userId).replace(/[^a-zA-Z0-9_-]/g, '');
-      const safePre = String(prefix || 'of').replace(/[^a-zA-Z0-9_-]/g, '');
-      const path = `${safeUid}/${safePre}_${Date.now()}_${Math.floor(Math.random() * 9999)}.jpg`;
-      const { error } = await sbClient.storage.from(C.STORAGE_BUCKET).upload(path, blob, {
-        contentType: 'image/jpeg',
-        cacheControl: '604800',
-        upsert: false
-      });
-      if (error) return { ok: false, url: '', error: error.message };
-      const { data } = sbClient.storage.from(C.STORAGE_BUCKET).getPublicUrl(path);
-      if (!data || !data.publicUrl) return { ok: false, url: '', error: 'تعذر توليد رابط الصورة' };
-      return { ok: true, url: data.publicUrl, error: '' };
-    } catch (err) {
-      return { ok: false, url: '', error: (err && err.message) || 'تعذر رفع الصورة' };
-    }
+    return sb;
   }
 
-  // ==================== GOOGLE OAUTH (PKCE) & CLOUD ACCOUNT ====================
-  const isCapNative = () => Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-
-  if (isCapNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-    window.Capacitor.Plugins.App.addListener('appUrlOpen', async (ev) => {
-      const u = (ev && ev.url) || '';
-      try {
-        const parsed = new URL(u);
-        if (parsed.protocol !== 'tn.kouthbayek.app:' || parsed.host !== 'callback') return;
-        try { if (window.Capacitor.Plugins.Browser) await window.Capacitor.Plugins.Browser.close(); } catch (_) {}
-        const code = parsed.searchParams.get('code');
-        if (!code || !sbClient) return;
-        const { error } = await sbClient.auth.exchangeCodeForSession(code);
-        if (!error) window.location.reload();
-      } catch (_) {}
-    });
-  }
-
-  async function signInWithGoogle() {
-    if (!sbClient) throw new Error('Supabase غير متصل');
-    if (isCapNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
-      const { data, error } = await sbClient.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: 'tn.kouthbayek.app://callback',
-          skipBrowserRedirect: true,
-          queryParams: { prompt: 'select_account' }
-        }
-      });
-      if (error) throw error;
-      if (data && data.url) await window.Capacitor.Plugins.Browser.open({ url: data.url });
-      return;
-    }
-    const redirectTo = window.location.origin + window.location.pathname;
-    const { error } = await sbClient.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo, queryParams: { prompt: 'select_account' } }
-    });
-    if (error) throw error;
+  function isSupabaseConnected() {
+    return Boolean(getSb());
   }
 
   async function getAuthUser() {
-    if (!sbClient) return null;
+    const client = getSb();
+    if (!client) return null;
     try {
-      const { data } = await sbClient.auth.getUser();
+      const { data } = await client.auth.getUser();
       return (data && data.user) || null;
     } catch (_) {
       return null;
     }
   }
 
+  async function signInWithGoogle() {
+    const client = getSb();
+    if (!client) throw new Error('Supabase غير مهيأ');
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo }
+    });
+    if (error) throw error;
+  }
+
+  async function signOutGoogle() {
+    const client = getSb();
+    if (client) {
+      try { await client.auth.signOut(); } catch (_) {}
+    }
+    try { localStorage.removeItem(STORE_KEYS.account); } catch (_) {}
+  }
+
   async function fetchCloudAccount(userId) {
-    if (!sbClient || !userId) return null;
+    const client = getSb();
+    if (!client || !userId) return null;
     try {
-      const { data, error } = await sbClient.from('kb_accounts')
-        .select('user_id,email,display_name,role,phone,governorate,created_at,trial_ends_at')
-        .eq('user_id', userId).maybeSingle();
+      const { data, error } = await client
+        .from('kb_accounts')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
       if (error || !data) return null;
       return {
         userId: data.user_id,
         email: data.email || '',
-        name: data.display_name || '',
-        role: data.role || 'advertiser',
-        phone: cleanPhone(data.phone),
-        gov: data.governorate || 'قابس',
-        createdAt: Date.parse(data.created_at) || Date.now(),
-        trialEndsAt: Date.parse(data.trial_ends_at) || (Date.now() + 60 * 24 * C.HR),
-        verified: isValidTnPhone(data.phone)
+        name: data.name || '',
+        role: data.role || 'mobile_vendor',
+        phone: data.phone || '',
+        dialCode: data.dial_code || '+216',
+        countryCode: data.country_code || 'TN',
+        currency: data.currency || 'د.ت',
+        gov: data.gov || '',
+        createdAt: data.created_at ? new Date(data.created_at).getTime() : Date.now(),
+        trialEndsAt: data.trial_ends_at ? new Date(data.trial_ends_at).getTime() : (Date.now() + 60 * 86400000),
+        verified: Boolean(data.verified)
       };
     } catch (_) {
       return null;
@@ -275,396 +282,258 @@ window.KB_DATA = (() => {
   }
 
   async function saveCloudAccount(acc) {
-    if (!sbClient || !acc.userId) return { ok: false, error: 'غير متصل' };
-    const { data, error } = await sbClient.from('kb_accounts').upsert({
-      user_id: acc.userId,
-      email: acc.email || '',
-      display_name: acc.name,
-      role: acc.role,
-      phone: acc.phone,
-      governorate: acc.gov
-    }, { onConflict: 'user_id' }).select('created_at,trial_ends_at').maybeSingle();
-    return {
-      ok: !error,
-      error: error ? error.message : '',
-      createdAt: data && data.created_at ? Date.parse(data.created_at) : acc.createdAt,
-      trialEndsAt: data && data.trial_ends_at ? Date.parse(data.trial_ends_at) : acc.trialEndsAt
-    };
-  }
-
-  async function signOutGoogle() {
-    if (sbClient) { try { await sbClient.auth.signOut(); } catch (_) {} }
-    lsRemove(STORE_KEYS.account);
+    const client = getSb();
+    if (!client) return { ok: true, createdAt: acc.createdAt, trialEndsAt: acc.trialEndsAt };
+    try {
+      const payload = {
+        user_id: acc.userId,
+        email: acc.email || '',
+        name: acc.name,
+        role: acc.role,
+        phone: acc.phone,
+        gov: acc.gov || '',
+        verified: true
+      };
+      const { error } = await client.from('kb_accounts').upsert(payload, { onConflict: 'user_id' });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, createdAt: acc.createdAt, trialEndsAt: acc.trialEndsAt };
+    } catch (e) {
+      return { ok: false, error: e.message || 'خطأ في الحفظ' };
+    }
   }
 
   async function deleteUserAccountAndData(userId) {
-    if (sbClient && userId) {
-      await Promise.allSettled([
-        sbClient.from('kb_offers').delete().eq('user_id', userId),
-        sbClient.from('kb_craftsmen').delete().eq('user_id', userId),
-        sbClient.from('kb_emergencies').delete().eq('user_id', userId),
-        sbClient.from('kb_accounts').delete().eq('user_id', userId)
-      ]);
-      try { await sbClient.auth.signOut(); } catch (_) {}
+    const client = getSb();
+    if (client && userId) {
+      try {
+        await client.from('kb_offers').delete().eq('user_id', userId);
+        await client.from('kb_craftsmen').delete().eq('user_id', userId);
+        await client.from('kb_accounts').delete().eq('user_id', userId);
+      } catch (_) {}
     }
-    lsRemove(STORE_KEYS.account);
-    lsRemove(STORE_KEYS.claimed);
+    await signOutGoogle();
   }
 
-  // ==================== SYNC ====================
-  const syncCache = { key: '', at: 0 };
+  function mapOfferRow(r) {
+    return {
+      id: r.id,
+      title: r.title || '',
+      cat: r.cat || 'produce',
+      price: Number(r.price || 0),
+      prevPrice: r.prev_price !== null && r.prev_price !== undefined ? Number(r.prev_price) : null,
+      currency: r.currency || '',
+      dialCode: r.dial_code || '',
+      countryCode: r.country_code || '',
+      gov: r.gov || '',
+      phone: r.phone || '',
+      seller: r.seller || '',
+      desc: r.description || r.desc || '',
+      imageUrl: r.image_url || '',
+      status: r.status || 'active',
+      userId: r.user_id || '',
+      lat: Number(r.lat || 0),
+      lng: Number(r.lng || 0),
+      liveLocation: Boolean(r.live_location),
+      createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
+      expiresAt: r.expires_at ? new Date(r.expires_at).getTime() : (Date.now() + 24 * 3600000)
+    };
+  }
 
   async function syncFromSupabase(state, force = false) {
-    if (!sbClient) return false;
-    const scopeKey = state.radius === 'gov' ? `gov:${state.gov}` : `r:${state.radius}`;
-    if (!force && syncCache.key === scopeKey && (Date.now() - syncCache.at) < 90000) {
-      return false;
-    }
+    const client = getSb();
+    if (!client) return false;
     try {
       const nowIso = new Date().toISOString();
-      const since24h = new Date(Date.now() - 24 * C.HR).toISOString();
-      const offerLimit = state.radius === 'gov' ? 80 : 150;
-
-      let ofQ = sbClient.from('kb_offers')
-        .select('id,title,price,prev_price,category,governorate,seller_name,phone,description,image_url,status,user_id,lat,lng,live_location,live_updated_at,created_at,expires_at')
-        .in('status', ['active', 'sold'])
-        .gte('expires_at', nowIso)
+      const { data: offersData, error } = await client
+        .from('kb_offers')
+        .select('*')
+        .eq('status', 'active')
+        .gt('expires_at', nowIso)
         .order('created_at', { ascending: false })
-        .limit(offerLimit);
+        .limit(250);
 
-      let crQ = sbClient.from('kb_craftsmen')
-        .select('id,name,specialty,governorate,area,phone,description,rating,reviews_count,user_id,lat,lng')
-        .order('rating', { ascending: false })
-        .limit(100);
-
-      let emQ = sbClient.from('kb_emergencies')
-        .select('id,emergency_type,governorate,description,phone,image_url,lat,lng,created_at,status,user_id,claimed_by,craftsman_status')
-        .in('status', ['open', 'claimed'])
-        .gte('created_at', since24h)
-        .order('created_at', { ascending: false })
-        .limit(60);
-
-      if (state.radius === 'gov' && state.gov) {
-        ofQ = ofQ.eq('governorate', state.gov);
-        crQ = crQ.eq('governorate', state.gov);
-        emQ = emQ.eq('governorate', state.gov);
+      if (!error && Array.isArray(offersData)) {
+        state.offers = offersData.map(mapOfferRow);
+        lsSet(STORE_KEYS.offers, state.offers);
+        return true;
       }
-
-      const [ofRes, crRes, emRes] = await Promise.all([ofQ, crQ, emQ]);
-      syncCache.key = scopeKey;
-      syncCache.at = Date.now();
-
-      if (!ofRes.error && Array.isArray(ofRes.data)) {
-        state.offers = ofRes.data.map((r) => ({
-          id: r.id, title: r.title, price: Number(r.price),
-          prevPrice: r.prev_price != null ? Number(r.prev_price) : null,
-          cat: r.category, gov: r.governorate, seller: r.seller_name, phone: r.phone,
-          desc: r.description || '', imageUrl: r.image_url || '',
-          status: r.status || 'active', userId: r.user_id || '',
-          lat: Number(r.lat), lng: Number(r.lng),
-          liveLocation: Boolean(r.live_location),
-          liveUpdatedAt: r.live_updated_at ? Date.parse(r.live_updated_at) : null,
-          createdAt: Date.parse(r.created_at) || Date.now(),
-          expiresAt: Date.parse(r.expires_at) || (Date.now() + C.OFFER_TTL_HOURS * C.HR)
-        }));
-      }
-      if (!crRes.error && Array.isArray(crRes.data)) {
-        state.crafts = crRes.data.map((r) => ({
-          id: r.id, name: r.name, spec: r.specialty, gov: r.governorate,
-          area: r.area || '', rating: Number(r.rating || 5), reviews: Number(r.reviews_count || 1),
-          phone: r.phone, note: r.description || '', userId: r.user_id || '',
-          lat: Number(r.lat), lng: Number(r.lng)
-        }));
-      }
-      if (!emRes.error && Array.isArray(emRes.data)) {
-        state.emergencies = emRes.data.map((r) => ({
-          id: r.id, type: r.emergency_type, gov: r.governorate, desc: r.description,
-          phone: r.phone || '', imageUrl: r.image_url || '',
-          lat: Number(r.lat), lng: Number(r.lng),
-          createdAt: Date.parse(r.created_at) || Date.now(),
-          status: r.status || 'open',
-          userId: r.user_id || '',
-          claimedBy: r.claimed_by || '',
-          craftsmanStatus: r.craftsman_status || 'pending'
-        }));
-      }
-      return true;
+      return Boolean(force);
     } catch (_) {
       return false;
     }
   }
 
-  async function pushOffer(o) {
-    if (!sbClient) return { ok: false, id: o.id, error: 'غير متصل بالخادم' };
+  async function uploadOfferImage(blob, userId, prefix = 'of') {
+    const client = getSb();
+    if (!client || !blob) return { ok: false, error: 'Supabase غير متصل' };
     try {
-      const { data, error } = await sbClient.from('kb_offers').insert({
-        title: o.title, price: o.price, prev_price: null, category: o.cat, governorate: o.gov,
-        seller_name: o.seller, phone: o.phone, description: o.desc || '',
-        image_url: o.imageUrl || null, status: 'active',
-        user_id: o.userId || null, lat: o.lat, lng: o.lng,
-        live_location: Boolean(o.liveLocation),
-        live_updated_at: o.liveLocation ? new Date().toISOString() : null,
-        expires_at: new Date(o.expiresAt).toISOString()
-      }).select('id').single();
-      syncCache.at = 0;
-      return { ok: !error, id: (data && data.id) || o.id, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, id: o.id, error: (err && err.message) || 'خطأ في الاتصال' };
+      const path = `${prefix}/${userId || 'anon'}_${Date.now()}.jpg`;
+      const { error } = await client.storage.from('kb-media').upload(path, blob, {
+        contentType: 'image/jpeg',
+        upsert: true
+      });
+      if (error) return { ok: false, error: error.message };
+      const { data } = client.storage.from('kb-media').getPublicUrl(path);
+      return { ok: true, url: (data && data.publicUrl) || '' };
+    } catch (e) {
+      return { ok: false, error: e.message || 'فشل رفع الصورة' };
     }
   }
 
-  async function markOfferSold(offerId, userId, isNonFood = false) {
-    if (!sbClient || !userId) return { ok: false, expiresAt: Date.now(), error: 'يجب تسجيل الدخول' };
+  async function pushOffer(of) {
+    const client = getSb();
+    if (!client) return { ok: true, id: of.id };
     try {
-      const expiresAt = isNonFood ? (Date.now() + C.HR) : Date.now();
-      const { error } = await sbClient.from('kb_offers')
-        .update({ status: 'sold', live_location: false, expires_at: new Date(expiresAt).toISOString() })
+      const metaTag = (of.currency || of.dialCode)
+        ? ` [${of.currency || ''}${of.dialCode ? ' • ' + of.dialCode : ''}]`
+        : '';
+      const row = {
+        title: of.title,
+        cat: of.cat,
+        price: of.price,
+        gov: of.gov || '',
+        phone: of.phone,
+        seller: of.seller,
+        description: (of.desc || '') + metaTag,
+        image_url: of.imageUrl || '',
+        status: 'active',
+        user_id: of.userId || null,
+        lat: of.lat,
+        lng: of.lng,
+        live_location: Boolean(of.liveLocation),
+        expires_at: new Date(of.expiresAt).toISOString()
+      };
+      const { data, error } = await client.from('kb_offers').insert(row).select('id').single();
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, id: (data && data.id) || of.id };
+    } catch (e) {
+      return { ok: false, error: e.message || 'خطأ في النشر' };
+    }
+  }
+
+  async function markOfferSold(offerId, userId) {
+    const client = getSb();
+    if (!client) return { ok: true };
+    try {
+      const { error } = await client
+        .from('kb_offers')
+        .update({ status: 'sold', live_location: false })
         .eq('id', offerId)
         .eq('user_id', userId);
-      syncCache.at = 0;
-      return { ok: !error, expiresAt, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, expiresAt: Date.now(), error: (err && err.message) || 'تعذر التحديث' };
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
     }
   }
 
   async function updateOfferPrice(offerId, userId, newPrice, oldPrice) {
-    if (!sbClient || !userId) return { ok: false, error: 'يجب تسجيل الدخول' };
+    const client = getSb();
+    const prevPrice = newPrice < oldPrice ? oldPrice : null;
+    if (!client) return { ok: true, prevPrice };
     try {
-      const prevPrice = newPrice < oldPrice ? oldPrice : null;
-      const { error } = await sbClient.from('kb_offers')
+      const { error } = await client
+        .from('kb_offers')
         .update({ price: newPrice, prev_price: prevPrice })
         .eq('id', offerId)
         .eq('user_id', userId);
-      syncCache.at = 0;
-      return { ok: !error, prevPrice, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, prevPrice: null, error: (err && err.message) || 'تعذر تعديل السعر' };
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, prevPrice };
+    } catch (e) {
+      return { ok: false, error: e.message };
     }
   }
 
-  async function updateOfferLiveLocation(offerId, userId, lat, lng, isLive) {
-    if (!sbClient || !userId) return { ok: false, error: 'يجب تسجيل الدخول' };
+  async function updateOfferLiveLocation(offerId, userId, lat, lng, active) {
+    const client = getSb();
+    if (!client) return { ok: true };
     try {
-      const patch = isLive
-        ? { lat, lng, live_location: true, live_updated_at: new Date().toISOString() }
+      const patch = active
+        ? { lat, lng, live_location: true }
         : { live_location: false };
-      const { error } = await sbClient.from('kb_offers')
+      const { error } = await client
+        .from('kb_offers')
         .update(patch)
         .eq('id', offerId)
         .eq('user_id', userId);
-      syncCache.at = 0;
-      return { ok: !error, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'تعذر تحديث الموقع' };
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
     }
   }
 
-  async function pushCraft(c) {
-    if (!sbClient) return { ok: false, error: 'غير متصل بالخادم' };
+  async function submitReport(targetType, targetId, reason, userId) {
+    const client = getSb();
+    if (!client) return { ok: true };
     try {
-      const { data, error } = await sbClient.from('kb_craftsmen').insert({
-        name: c.name, specialty: c.spec, governorate: c.gov, area: c.area,
-        phone: c.phone, description: c.note,
-        user_id: c.userId || null, lat: c.lat, lng: c.lng
-      }).select('id').single();
-      syncCache.at = 0;
-      return { ok: !error, id: (data && data.id) || c.id, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'خطأ في الاتصال' };
-    }
-  }
-
-  async function updateCraft(c, userId) {
-    if (!sbClient || !userId) return { ok: false, error: 'يجب تسجيل الدخول' };
-    try {
-      const { error } = await sbClient.from('kb_craftsmen').update({
-        name: c.name,
-        specialty: c.spec,
-        governorate: c.gov,
-        area: c.area,
-        phone: c.phone,
-        description: c.note,
-        lat: c.lat,
-        lng: c.lng
-      }).eq('id', c.id).eq('user_id', userId);
-      syncCache.at = 0;
-      return { ok: !error, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'تعذر تعديل بطاقة الحرفي' };
-    }
-  }
-
-  async function deleteCraft(craftId, userId) {
-    if (!sbClient || !userId) return { ok: false, error: 'يجب تسجيل الدخول' };
-    try {
-      const { error } = await sbClient.from('kb_craftsmen')
-        .delete()
-        .eq('id', craftId)
-        .eq('user_id', userId);
-      syncCache.at = 0;
-      return { ok: !error, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'تعذر حذف بطاقة الحرفي' };
-    }
-  }
-
-  async function pushEmergency(e) {
-    if (!sbClient) return { ok: false, id: e.id, error: 'غير متصل بالخادم' };
-    try {
-      const { data, error } = await sbClient.from('kb_emergencies').insert({
-        emergency_type: e.type, governorate: e.gov, description: e.desc,
-        phone: e.phone || null, image_url: e.imageUrl || null,
-        lat: e.lat, lng: e.lng, status: 'open',
-        user_id: e.userId || null, craftsman_status: 'pending'
-      }).select('id').single();
-      syncCache.at = 0;
-      return { ok: !error, id: (data && data.id) || e.id, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, id: e.id, error: (err && err.message) || 'خطأ في الاتصال' };
-    }
-  }
-
-  async function claimEmergencyAtomic(emergId, userId) {
-    if (!sbClient || !userId) return { ok: false, alreadyClaimed: false, error: 'يجب تسجيل الدخول' };
-    try {
-      const { data, error } = await sbClient
-        .from('kb_emergencies')
-        .update({ status: 'claimed', claimed_by: userId, claimed_at: new Date().toISOString(), craftsman_status: 'in_progress' })
-        .eq('id', emergId)
-        .eq('status', 'open')
-        .select('id');
-      syncCache.at = 0;
-      if (error) return { ok: false, alreadyClaimed: false, error: error.message };
-      if (!data || !data.length) return { ok: false, alreadyClaimed: true, error: '' };
-      return { ok: true, alreadyClaimed: false, error: '' };
-    } catch (err) {
-      return { ok: false, alreadyClaimed: false, error: (err && err.message) || 'خطأ في الاتصال' };
-    }
-  }
-
-  async function markEmergencyCraftsmanStatus(emergId, userId, outcome) {
-    if (!sbClient || !userId) return { ok: false, error: 'يجب تسجيل الدخول' };
-    try {
-      const patch = outcome === 'completed'
-        ? { craftsman_status: 'completed' }
-        : { status: 'open', claimed_by: null, claimed_at: null, craftsman_status: 'pending' };
-      const { error } = await sbClient
-        .from('kb_emergencies')
-        .update(patch)
-        .eq('id', emergId)
-        .eq('claimed_by', userId);
-      syncCache.at = 0;
-      return { ok: !error, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'تعذر التحديث' };
-    }
-  }
-
-  async function confirmEmergencyOwner(emergId, userId) {
-    if (!sbClient || !userId) return { ok: false, error: 'يجب تسجيل الدخول' };
-    try {
-      const { error } = await sbClient
-        .from('kb_emergencies')
-        .update({ status: 'resolved', resolved_at: new Date().toISOString() })
-        .eq('id', emergId)
-        .eq('user_id', userId);
-      syncCache.at = 0;
-      return { ok: !error, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'تعذر تأكيد التنفيذ' };
-    }
-  }
-
-  async function reopenEmergencyOwner(emergId, userId) {
-    if (!sbClient || !userId) return { ok: false, error: 'يجب تسجيل الدخول' };
-    try {
-      const { error } = await sbClient
-        .from('kb_emergencies')
-        .update({ status: 'open', claimed_by: null, claimed_at: null, craftsman_status: 'pending' })
-        .eq('id', emergId)
-        .eq('user_id', userId);
-      syncCache.at = 0;
-      return { ok: !error, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'تعذر إعادة فتح البلاغ' };
-    }
-  }
-
-  async function submitReport(targetType, targetId, reason, reporterId) {
-    if (!sbClient) return { ok: false, error: 'غير متصل بالخادم' };
-    try {
-      const { error } = await sbClient.from('kb_reports').insert({
+      const { error } = await client.from('kb_reports').insert({
         target_type: targetType,
         target_id: String(targetId),
-        reason: String(reason || '').slice(0, 300),
-        reporter_user_id: reporterId || null
+        reason,
+        reporter_id: userId || null
       });
-      return { ok: !error, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'تعذر إرسال البلاغ' };
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
     }
   }
 
-  // إرسال رسالة خاصة إلى الإدارة عبر Supabase دون كشف أي بريد إلكتروني
-  async function submitAdminMessage(payload) {
-    if (!sbClient) return { ok: false, error: 'غير متصل بالخادم حالياً.' };
-    const msg = String((payload && payload.message) || '').trim();
-    if (msg.length < 5) {
-      return { ok: false, error: 'يرجى كتابة رسالة واضحة (5 أحرف على الأقل).' };
-    }
-    const rawPhone = String((payload && payload.senderPhone) || '').trim();
-    const cleanedPhone = rawPhone ? cleanPhone(rawPhone) : '';
-    if (rawPhone && !isValidTnPhone(cleanedPhone)) {
-      return { ok: false, error: 'رقم الهاتف التونسي غير صحيح (8 أرقام أو اتركه فارغاً).' };
-    }
-    try {
-      const { error } = await sbClient.from('kb_messages').insert({
-        topic: String((payload && payload.topic) || 'استفسار عام').slice(0, 100),
-        sender_name: String((payload && payload.senderName) || '').trim().slice(0, 100),
-        sender_phone: cleanedPhone,
-        message: msg.slice(0, 1500),
-        sender_user_id: (payload && payload.userId) || null,
-        source_page: String((payload && payload.sourcePage) || 'app').slice(0, 30),
-        status: 'unread'
-      });
-      return { ok: !error, error: error ? error.message : '' };
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || 'تعذر إرسال الرسالة، حاول مجدداً.' };
-    }
-  }
+  // Stubs kept for backward compatibility
+  function subscribeEmergencies() {}
+  async function pushEmergency() { return { ok: false, error: 'disabled' }; }
+  async function claimEmergencyAtomic() { return { ok: false }; }
+  async function markEmergencyCraftsmanStatus() { return { ok: false }; }
+  async function confirmEmergencyOwner() { return { ok: false }; }
+  async function reopenEmergencyOwner() { return { ok: false }; }
+  async function pushCraft() { return { ok: false }; }
+  async function updateCraft() { return { ok: false }; }
+  async function deleteCraft() { return { ok: false }; }
 
-  let realtimeChannel = null;
-  function subscribeEmergencies(onChange) {
-    if (!sbClient || realtimeChannel) return;
-    try {
-      realtimeChannel = sbClient
-        .channel('kb_emergencies_live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'kb_emergencies' }, () => {
-          syncCache.at = 0;
-          if (typeof onChange === 'function') onChange();
-        })
-        .subscribe();
-    } catch (_) {}
-  }
-
-  if (!isCapNative() && 'serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
-
-  return {
+  window.KB_DATA = {
     STORE_KEYS,
-    isSupabaseConnected: () => Boolean(sbClient),
-    lsGet, lsSet, lsRemove,
-    escHtml, normalizeAr, checkContentModeration, cleanPhone, isValidTnPhone,
-    haversineKm, getGovObj, detectNearestGov,
-    formatRemaining, formatAgo, getMarketCatInfo, getCraftCatInfo,
-    compressImageFile, uploadOfferImage,
-    signInWithGoogle, getAuthUser, fetchCloudAccount, saveCloudAccount, signOutGoogle, deleteUserAccountAndData,
-    syncFromSupabase, pushOffer, markOfferSold, updateOfferPrice, updateOfferLiveLocation,
-    pushCraft, updateCraft, deleteCraft, pushEmergency, claimEmergencyAtomic, markEmergencyCraftsmanStatus,
-    confirmEmergencyOwner, reopenEmergencyOwner, submitReport, submitAdminMessage, subscribeEmergencies
+    lsGet,
+    lsSet,
+    escHtml,
+    normalizeAr,
+    getCountryMeta,
+    cleanPhone,
+    formatIntlPhoneForCall,
+    formatIntlPhoneForWa,
+    isValidGlobalPhone,
+    isValidTnPhone,
+    haversineKm,
+    getGovObj,
+    detectNearestGov,
+    getMarketCatInfo,
+    getCraftCatInfo,
+    formatRemaining,
+    formatAgo,
+    checkContentModeration,
+    compressImageFile,
+    isSupabaseConnected,
+    getAuthUser,
+    signInWithGoogle,
+    signOutGoogle,
+    fetchCloudAccount,
+    saveCloudAccount,
+    deleteUserAccountAndData,
+    syncFromSupabase,
+    uploadOfferImage,
+    pushOffer,
+    markOfferSold,
+    updateOfferPrice,
+    updateOfferLiveLocation,
+    submitReport,
+    subscribeEmergencies,
+    pushEmergency,
+    claimEmergencyAtomic,
+    markEmergencyCraftsmanStatus,
+    confirmEmergencyOwner,
+    reopenEmergencyOwner,
+    pushCraft,
+    updateCraft,
+    deleteCraft
   };
 })();

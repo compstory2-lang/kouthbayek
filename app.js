@@ -1,4 +1,4 @@
-// خوذ بايك — منطق الواجهة الكامل (v1.5-TN: أنا هنا الآن، تخفيض السعر، 24س، مشاركة فيسبوك، إعادة فتح الطوارئ، تبديل الحساب، حماية المعطيات)
+// وسيطك — منطق الواجهة الكامل (v1.5-TN: أنا هنا الآن، تخفيض السعر، 24س، مشاركة فيسبوك، إعادة فتح الطوارئ، تبديل الحساب، حماية المعطيات)
 (() => {
   'use strict';
 
@@ -8,11 +8,14 @@
   const P = window.KB_PRIVACY;
   const $ = (id) => document.getElementById(id);
 
-  const savedPrefs = D.lsGet(D.STORE_KEYS.prefs, { gov: '', radius: '15' });
+  const savedPrefs = D.lsGet(D.STORE_KEYS.prefs, { gov: '', countryCode: 'TN', dialCode: '+216', currency: 'د.ت', radius: '15' });
   const defaultFavs = D.lsGet(D.STORE_KEYS.favCats, ['produce', 'meat', 'fish', 'dairy']);
   const state = {
     activeTab: 'market',
     gov: savedPrefs.gov || '',
+    countryCode: savedPrefs.countryCode || 'TN',
+    dialCode: savedPrefs.dialCode || '+216',
+    currency: savedPrefs.currency || 'د.ت',
     radius: ['15', '50', '100'].includes(String(savedPrefs.radius)) ? String(savedPrefs.radius) : '15',
     userCoords: null,
     marketSearch: '',
@@ -120,27 +123,38 @@
       if (resp && resp.ok) {
         const data = await resp.json();
         const addr = data && data.address ? data.address : {};
+        const cc = String(addr.country_code || '').toUpperCase();
         const place = addr.city || addr.town || addr.village || addr.county || addr.state || '';
-        if (place) return String(place).replace(/^ولاية\s+/u, '').trim();
+        const cleanPlace = place ? String(place).replace(/^ولاية\s+/u, '').trim() : '';
+        if (cc || cleanPlace) return { place: cleanPlace, countryCode: cc || state.countryCode || 'TN' };
       }
     } catch (_) {}
     const nearest = D.detectNearestGov ? D.detectNearestGov(lat, lng) : null;
-    return (nearest && nearest.ar) || '';
+    return { place: (nearest && nearest.ar) || '', countryCode: state.countryCode || 'TN' };
   }
 
   function updateLocationLabels() {
-    const label = state.gov ? `📍 ${state.gov}` : '📍 موقعك الحالي';
-    if ($('detectedPlaceBtnTxt')) $('detectedPlaceBtnTxt').textContent = state.userCoords ? `${label} (GPS نشط)` : label;
+    const meta = D.getCountryMeta(state.countryCode);
+    state.dialCode = meta.dial;
+    state.currency = meta.currency;
+    const placePart = state.gov ? `${state.gov} (${meta.ar})` : meta.ar;
+    const label = `📍 ${placePart}`;
+    if ($('detectedPlaceBtnTxt')) $('detectedPlaceBtnTxt').textContent = state.userCoords ? `${label} • GPS` : label;
+    if ($('headerRegionBadge')) $('headerRegionBadge').textContent = `${meta.ar} • ${meta.currency}`;
     if ($('detectedCoordsHint')) {
       $('detectedCoordsHint').textContent = state.userCoords
-        ? `✓ تم اكتشاف موقعك تلقائياً (${state.userCoords.lat.toFixed(4)}, ${state.userCoords.lng.toFixed(4)})`
-        : '📡 يكتشف موقعك تلقائياً عبر الخريطة';
+        ? `✓ ${placePart} • الرمز ${meta.dial} • العملة ${meta.currency}`
+        : `📡 اكتشاف تلقائي للمنطقة، الرمز (${meta.dial}) والعملة (${meta.currency})`;
     }
     if ($('accAutoLocTxt')) {
       $('accAutoLocTxt').textContent = state.userCoords
-        ? `✓ تم تحديد موقعك تلقائياً: ${state.gov || 'موقعك الحالي'}`
-        : '📡 اضغط «تحديث الموقع» لالتقاط مكانك تلقائياً';
+        ? `✓ ${placePart} (${meta.dial} • ${meta.currency})`
+        : `📡 اضغط «تحديث الموقع» لالتقاط بلدك ورمزه (${meta.dial})`;
     }
+    if ($('accDialBadge')) $('accDialBadge').textContent = meta.dial;
+    if ($('ofDialBadge')) $('ofDialBadge').textContent = meta.dial;
+    if ($('ofCurrencyLbl')) $('ofCurrencyLbl').textContent = meta.currency;
+    document.querySelectorAll('.js-cur-lbl').forEach((el) => { el.textContent = meta.currency; });
   }
 
   function detectUserLocationAuto(silent = false) {
@@ -148,18 +162,30 @@
       updateLocationLabels();
       return;
     }
-    if (!silent) showToast('📡 جاري اكتشاف موقعك عبر الخريطة...');
+    if (!silent) showToast('📡 جاري اكتشاف موقعك وبلدك والرمز الدولي...');
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
         state.userCoords = { lat: latitude, lng: longitude };
         state.offerCoords = { lat: latitude, lng: longitude };
-        const detectedName = await resolvePlaceFromCoords(latitude, longitude);
-        if (detectedName) state.gov = detectedName;
-        D.lsSet(D.STORE_KEYS.prefs, { gov: state.gov, radius: state.radius });
+        const info = await resolvePlaceFromCoords(latitude, longitude);
+        if (info && info.place) state.gov = info.place;
+        if (info && info.countryCode) {
+          state.countryCode = info.countryCode;
+          const meta = D.getCountryMeta(state.countryCode);
+          state.dialCode = meta.dial;
+          state.currency = meta.currency;
+        }
+        D.lsSet(D.STORE_KEYS.prefs, {
+          gov: state.gov,
+          countryCode: state.countryCode,
+          dialCode: state.dialCode,
+          currency: state.currency,
+          radius: state.radius
+        });
         updateLocationLabels();
         renderAll();
-        if (!silent) showToast(`✓ تم اكتشاف موقعك تلقائياً${state.gov ? ': ' + state.gov : ''}`);
+        if (!silent) showToast(`✓ تم تحديد موقعك: ${state.gov || ''} (${state.dialCode} • ${state.currency})`);
         if (await D.syncFromSupabase(state, true)) renderAll();
       },
       () => {
@@ -414,6 +440,23 @@
     });
   }
 
+  function getOfferMeta(o) {
+    const fallbackMeta = D.getCountryMeta(state.countryCode);
+    let cur = (o && o.currency) || '';
+    let dial = (o && o.dialCode) || '';
+    const descStr = String((o && o.desc) || '');
+    const m = descStr.match(/\[([^\]•]+)\s*•\s*(\+\d+)\]\s*$/);
+    if (m) {
+      if (!cur) cur = m[1].trim();
+      if (!dial) dial = m[2].trim();
+    }
+    return {
+      currency: cur || fallbackMeta.currency,
+      dialCode: dial || fallbackMeta.dial,
+      cleanDesc: descStr.replace(/\s*\[[^\]•]+\s*•\s*\+\d+\]\s*$/, '').trim()
+    };
+  }
+
   function isOfferOwner(o) {
     if (!isAccountActive()) return false;
     return Boolean(o.userId && state.account.userId && o.userId === state.account.userId);
@@ -455,7 +498,9 @@
     const visibleList = list.slice(0, state.marketLimit);
     const cardsHtml = visibleList.map((o, idx) => {
       const cat = D.getMarketCatInfo(o.cat);
-      const ph = D.cleanPhone(o.phone);
+      const oMeta = getOfferMeta(o);
+      const callPh = D.formatIntlPhoneForCall(o.phone, oMeta.dialCode);
+      const waPh = D.formatIntlPhoneForWa(o.phone, oMeta.dialCode);
       const dist = getDistBadge(o);
       const owner = isOfferOwner(o);
       const isClosest = idx === 0 && state.marketSort === 'nearest';
@@ -499,16 +544,16 @@
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-slate-600">💰 السعر المطلوب</span>
               <div class="flex items-center gap-2">
-                ${hasDiscount ? `<span class="text-xs font-bold text-slate-400 line-through">${D.escHtml(o.prevPrice)} د.ت</span>` : ''}
-                <span class="text-base sm:text-lg font-black ${hasDiscount ? 'text-rose-700' : 'text-[#0D6857]'}">${D.escHtml(o.price)} د.ت</span>
+                ${hasDiscount ? `<span class="text-xs font-bold text-slate-400 line-through">${D.escHtml(o.prevPrice)} ${D.escHtml(oMeta.currency)}</span>` : ''}
+                <span class="text-base sm:text-lg font-black ${hasDiscount ? 'text-rose-700' : 'text-[#0D6857]'}">${D.escHtml(o.price)} ${D.escHtml(oMeta.currency)}</span>
               </div>
             </div>
-            ${o.desc ? `<p class="text-xs font-semibold text-slate-700 leading-relaxed pt-1 border-t border-slate-200/70">${D.escHtml(o.desc)}</p>` : ''}
+            ${oMeta.cleanDesc ? `<p class="text-xs font-semibold text-slate-700 leading-relaxed pt-1 border-t border-slate-200/70">${D.escHtml(oMeta.cleanDesc)}</p>` : ''}
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
-            ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
-            ${ph ? `<a href="https://wa.me/216${ph}?text=${encodeURIComponent('مرحباً، بخصوص عرضك على خوذ بايك: ' + o.title)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
+            ${callPh ? `<a href="tel:${D.escHtml(callPh)}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
+            ${waPh ? `<a href="https://wa.me/${D.escHtml(waPh)}?text=${encodeURIComponent('مرحباً، بخصوص عرضك على وسيطك: ' + o.title)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
             <button type="button" data-focus-map="market:${D.escHtml(o.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2.5 px-2 text-xs font-extrabold text-[#132A23] transition"><span>🗺️</span><span>الخريطة</span></button>
             ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>🧭</span><span>قوقل ماب</span></a>` : '<span></span>'}
           </div>
@@ -626,7 +671,7 @@
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1 border-t border-slate-100">
             ${ph ? `<a href="tel:+216${ph}" class="flex items-center justify-center gap-1 rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 px-2 text-xs font-extrabold text-white transition"><span>📞</span><span>اتصال</span></a>` : '<span></span>'}
-            ${ph ? `<a href="https://wa.me/216${ph}?text=${encodeURIComponent('مرحباً، وجدت رقمك على خوذ بايك وأحتاج خدمة: ' + sp.label)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
+            ${ph ? `<a href="https://wa.me/216${ph}?text=${encodeURIComponent('مرحباً، وجدت رقمك على وسيطك وأحتاج خدمة: ' + sp.label)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>💬</span><span>واتساب</span></a>` : '<span></span>'}
             <button type="button" data-focus-map="crafts:${D.escHtml(c.id)}" class="flex items-center justify-center gap-1 rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-emerald-50 py-2.5 px-2 text-xs font-extrabold text-[#132A23] transition"><span>🗺️</span><span>الخريطة</span></button>
             ${mapsDirUrl ? `<a href="${D.escHtml(mapsDirUrl)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 px-2 text-xs font-extrabold text-white transition"><span>🧭</span><span>قوقل ماب</span></a>` : '<span></span>'}
           </div>
@@ -783,7 +828,7 @@
       const acc = state.account;
       const roleLbl = acc.role === 'mobile_vendor' ? '🚚 متجول' : (acc.role === 'weekly_stall' ? '🎪 سوق أسبوعي' : '🛒 صاحب نصبة / محل');
       $('dashName').textContent = acc.name;
-      $('dashMeta').textContent = `${roleLbl} • +216 ${acc.phone} • ${acc.gov}`;
+      $('dashMeta').textContent = `${roleLbl} • ${D.formatIntlPhoneForCall(acc.phone, acc.dialCode || state.dialCode)} • ${acc.gov}`;
       $('dashEmail').textContent = acc.email ? `📧 ${acc.email}` : '';
 
 
@@ -797,7 +842,7 @@
         ...myOffers.map((o) => `
           <div class="rounded-xl bg-[#F8FAF9] border border-[#E4EAE8] px-3 py-2 text-[#132A23] space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="truncate font-black">🧺 ${D.escHtml(o.title)} (${D.escHtml(o.price)} د.ت)</span>
+              <span class="truncate font-black">🧺 ${D.escHtml(o.title)} (${D.escHtml(o.price)} ${D.escHtml(getOfferMeta(o).currency)})</span>
               <span class="shrink-0 text-[10px] font-bold text-amber-800">${D.escHtml(D.formatRemaining(o.expiresAt))}</span>
             </div>
             <div class="flex flex-wrap items-center gap-1">
@@ -986,13 +1031,13 @@
       const descBrief = String(item.desc || '').slice(0, 120);
       return {
         url,
-        text: `⚡ طلب صيانة عاجلة: ${item.type}\n📍 ${item.gov}${descBrief ? ' — ' + descBrief : ''}\n📲 افتح أو نزّل تطبيق خوذ بايك: ${url}`
+        text: `⚡ طلب صيانة عاجلة: ${item.type}\n📍 ${item.gov}${descBrief ? ' — ' + descBrief : ''}\n📲 افتح أو نزّل تطبيق وسيطك: ${url}`
       };
     }
     const url = `${base}?offer=${encodeURIComponent(item.id)}`;
     return {
       url,
-      text: `🧺 ${item.title}\n💰 السعر: ${item.price} د.ت — 📍 ${item.gov}\n📞 ${D.cleanPhone(item.phone)}\n📲 افتح أو نزّل تطبيق خوذ بايك: ${url}`
+      text: `🧺 ${item.title}\n💰 السعر: ${item.price} ${getOfferMeta(item).currency} — 📍 ${item.gov}\n📞 ${D.formatIntlPhoneForCall(item.phone, getOfferMeta(item).dialCode)}\n📲 افتح تطبيق وسيطك: ${url}`
     };
   }
 
@@ -1167,12 +1212,12 @@
     closeModal('shareModal');
 
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share) {
-      window.Capacitor.Plugins.Share.share({ title: state.shareTarget.title || 'خوذ بايك', text, url }).catch(() => {});
+      window.Capacitor.Plugins.Share.share({ title: state.shareTarget.title || 'وسيطك', text, url }).catch(() => {});
       return;
     }
 
     if (navigator.share) {
-      navigator.share({ title: state.shareTarget.title || 'خوذ بايك', text, url }).catch((err) => {
+      navigator.share({ title: state.shareTarget.title || 'وسيطك', text, url }).catch((err) => {
         if (err && err.name === 'AbortError') return;
         const isAndroid = /android/i.test(navigator.userAgent);
         if (isAndroid) {
@@ -1489,7 +1534,7 @@
       try {
         const choice = await deferredInstallPrompt.userChoice;
         if (choice && choice.outcome === 'accepted') {
-          showToast('🎉 جاري تثبيت تطبيق خوذ بايك على شاشتك الرئيسية!');
+          showToast('🎉 جاري تثبيت تطبيق وسيطك على شاشتك الرئيسية!');
           closeModal('installAppModal');
         }
       } catch (_) {}
@@ -1558,10 +1603,11 @@
   $('phoneActivationForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (P && !P.validateConsent('accPrivacyCheck')) return;
-    const ph = D.cleanPhone($('accPhone').value);
-    if (!ph || ph.length < 8) {
-      return showToast('⚠️ يرجى إدخال رقم هاتف صحيح للتواصل.');
+    const rawPh = $('accPhone').value;
+    if (!D.isValidGlobalPhone(rawPh)) {
+      return showToast('⚠️ يرجى إدخال رقم هاتف صحيح للتواصل (من 7 إلى 15 رقماً).');
     }
+    const intlPh = D.formatIntlPhoneForCall(rawPh, state.dialCode);
     const name = $('accName').value.trim();
     if (!name) return showToast('⚠️ يرجى إدخال الاسم أو اسم النشاط.');
 
@@ -1571,7 +1617,10 @@
       email: (state.authUser && state.authUser.email) || '',
       name,
       role: $('accRole').value,
-      phone: ph,
+      phone: intlPh,
+      dialCode: state.dialCode,
+      countryCode: state.countryCode,
+      currency: state.currency,
       gov: state.gov || 'موقع GPS',
       createdAt: now,
       trialEndsAt: now + 60 * 24 * C.HR,
@@ -1586,7 +1635,7 @@
     state.account = acc;
     D.lsSet(D.STORE_KEYS.account, acc);
     renderAccount();
-    showToast('🎉 تم تفعيل حسابك بنجاح — أهلاً بك في خوذ بايك!');
+    showToast('🎉 تم تفعيل حسابك بنجاح — أهلاً بك في وسيطك!');
   });
 
   $('logoutBtn').addEventListener('click', () => doSignOut());
@@ -1683,10 +1732,11 @@
     if (!requireActiveAccount()) return;
     if (P && !P.validateConsent('offerPrivacyCheck')) return;
 
-    const ph = D.cleanPhone($('ofPhone').value || state.account.phone);
-    if (!ph || ph.length < 8) {
+    const rawOfPh = $('ofPhone').value || state.account.phone;
+    if (!D.isValidGlobalPhone(rawOfPh)) {
       return showToast('⚠️ يرجى إدخال رقم هاتف صحيح للتواصل.');
     }
+    const ph = D.formatIntlPhoneForCall(rawOfPh, state.dialCode);
     const title = $('ofTitle').value.trim();
     const rawDesc = $('ofDesc').value.trim();
     const price = Number($('ofPrice').value);
@@ -1730,6 +1780,9 @@
         cat: $('ofCat').value,
         price,
         prevPrice: null,
+        currency: state.currency,
+        dialCode: state.dialCode,
+        countryCode: state.countryCode,
         gov: ofGovVal,
         phone: ph,
         seller: $('ofSeller').value.trim(),

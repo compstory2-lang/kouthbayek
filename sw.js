@@ -1,5 +1,5 @@
-// خوذ بايك — Service Worker v1.5.35 (حماية المعطيات + مراسلة الإدارة + تخزين الردود السليمة فقط)
-const CACHE_NAME = 'khouz-bayek-v1.5.35';
+// وسيطك — Service Worker v1.6.0 (حماية المعطيات + مراسلة الإدارة + تخزين الردود السليمة فقط)
+const CACHE_NAME = 'waseetak-v1.6.0';
 const CORE_ASSETS = [
   './',
   './index.html',

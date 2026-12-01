@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0D6857" />
-  <title>خوذ بايك — دليل الحرفيين • سوق الحومة • صيانة عاجلة</title>
+  <title>وسيطك — عروض السوق والباعة المتجولين القريبة منك</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="./styles.css" />
@@ -20,8 +20,8 @@
           <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/15 border border-white/25 text-xl shadow-sm">🧺</div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="text-base sm:text-lg font-black tracking-tight text-white leading-none">خوذ بايك</h1>
-              <span class="shrink-0 rounded-full bg-emerald-300/20 border border-emerald-200/30 px-2 py-0.5 text-[10px] font-black text-emerald-50 whitespace-nowrap">24 ولاية • مجاني</span>
+              <h1 class="text-base sm:text-lg font-black tracking-tight text-white leading-none">وسيطك</h1>
+              <span id="headerRegionBadge" class="shrink-0 rounded-full bg-emerald-300/20 border border-emerald-200/30 px-2 py-0.5 text-[10px] font-black text-emerald-50 whitespace-nowrap">عالمي • GPS</span>
             </div>
           </div>
         </div>
@@ -65,7 +65,7 @@
 
   <main class="mx-auto max-w-2xl px-3.5 pt-3.5 pb-6 space-y-4">
 
-    <!-- ==================== TAB 1: MARKET (خوذ بايك) ==================== -->
+    <!-- ==================== TAB 1: MARKET (وسيطك) ==================== -->
     <section id="tab-market" class="tab-panel space-y-3.5">
       <!-- Search + Add Offer -->
       <div class="flex items-center gap-2">
@@ -108,11 +108,11 @@
             </select>
           </div>
           <div>
-            <label for="filterMinPrice" class="block text-[10px] font-extrabold text-slate-600 mb-1">السعر من (د.ت)</label>
+            <label for="filterMinPrice" class="block text-[10px] font-extrabold text-slate-600 mb-1">السعر من (<span class="js-cur-lbl">د.ت</span>)</label>
             <input id="filterMinPrice" type="number" min="0" step="0.5" placeholder="0" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-2 py-1.5 text-xs font-bold outline-none" dir="ltr" />
           </div>
           <div>
-            <label for="filterMaxPrice" class="block text-[10px] font-extrabold text-slate-600 mb-1">السعر إلى (د.ت)</label>
+            <label for="filterMaxPrice" class="block text-[10px] font-extrabold text-slate-600 mb-1">السعر إلى (<span class="js-cur-lbl">د.ت</span>)</label>
             <input id="filterMaxPrice" type="number" min="0" step="0.5" placeholder="الكل" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-2 py-1.5 text-xs font-bold outline-none" dir="ltr" />
           </div>
         </div>
@@ -168,7 +168,7 @@
       <div id="accountGoogleBox" class="rounded-3xl border border-[#E4EAE8] bg-white p-5 shadow-sm text-center space-y-3.5">
         <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-3xl">🔐</div>
         <h3 class="text-base font-black text-[#132A23]">دخول سريع بحساب Google</h3>
-        <p class="text-xs font-semibold text-slate-500">بدون كلمة مرور وبدون رمز سري — اضغط أدناه ثم أضف رقم هاتفك التونسي (إجباري) لتفعيل حسابك.</p>
+        <p class="text-xs font-semibold text-slate-500">بدون كلمة مرور وبدون رمز سري — اضغط أدناه ثم أضف رقم هاتفك لتفعيل حسابك فوراً.</p>
         <button id="googleSignInBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0D6857] hover:bg-[#094D40] active:scale-[0.99] py-3.5 px-4 text-sm font-black text-white shadow-sm transition">
           <span>🇬</span><span>المتابعة باستخدام Google ←</span>
         </button>
@@ -177,10 +177,10 @@
       <!-- Step 2: Mandatory Tunisian Phone Activation -->
       <div id="accountPhoneStepBox" class="hidden rounded-3xl border-2 border-amber-300 bg-white p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-black text-[#132A23]">📱 خطوة إجبارية: تفعيل رقم الهاتف التونسي</h3>
+          <h3 class="text-sm font-black text-[#132A23]">📱 تفعيل رقم الهاتف (الرمز الدولي تلقائي حسب GPS)</h3>
           <button id="cancelGoogleStepBtn" type="button" class="text-xs font-extrabold text-rose-700 hover:underline">تغيير الحساب</button>
         </div>
-        <p class="text-xs font-bold text-slate-600">تم الدخول بـ: <span id="googleSignedEmail" class="text-emerald-800" dir="ltr"></span> — لا يتفعّل الحساب إلا بعد إدخال رقم هاتف تونسي صحيح (8 أرقام).</p>
+        <p class="text-xs font-bold text-slate-600">تم الدخول بـ: <span id="googleSignedEmail" class="text-emerald-800" dir="ltr"></span> — يُضبط الرمز الدولي والعملة تلقائياً حسب موقعك الجغرافي.</p>
         <form id="phoneActivationForm" class="space-y-3">
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -202,7 +202,10 @@
           </div>
           <div>
             <label for="accPhone" class="block text-xs font-extrabold text-slate-700 mb-1">رقم الهاتف للتواصل (واتساب / اتصال) *</label>
-            <input id="accPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="55192340 أو +216 55192340" class="w-full rounded-xl border-2 border-[#0D6857] bg-[#F8FAF9] px-3 py-2.5 text-sm font-black outline-none" dir="ltr" />
+            <div class="flex items-center gap-1.5" dir="ltr">
+              <span id="accDialBadge" class="shrink-0 rounded-xl border-2 border-[#0D6857] bg-emerald-50 px-3 py-2.5 text-sm font-black text-[#0D6857]">+216</span>
+              <input id="accPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="55192340" class="w-full rounded-xl border-2 border-[#0D6857] bg-[#F8FAF9] px-3 py-2.5 text-sm font-black outline-none" dir="ltr" />
+            </div>
           </div>
           <div id="accPrivacySlot"></div>
           <button type="submit" class="w-full rounded-2xl bg-[#0D6857] hover:bg-[#094D40] py-3 text-sm font-black text-white shadow-sm transition">تفعيل الحساب مجاناً ←</button>
@@ -238,7 +241,7 @@
       <div id="adminPanelBox" class="hidden rounded-3xl border-2 border-[#0D6857] bg-white p-4 shadow-md space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-black text-[#0D6857]">🛡️ لوحة تحكم الإدارة — خوذ بايك</h3>
+            <h3 class="text-sm font-black text-[#0D6857]">🛡️ لوحة تحكم الإدارة — وسيطك</h3>
             <p id="adminStatsTxt" class="text-[11px] font-bold text-slate-600 mt-0.5">—</p>
           </div>
           <button id="adminRefreshBtn" type="button" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 text-xs font-black text-[#0D6857] transition">🔄 تحديث</button>
@@ -255,7 +258,7 @@
       </div>
 
       <!-- Direct Private Message to Admin (Supabase Write-Only) -->
-      <button type="button" data-open-contact="اقتراح أو استفسار عام" class="w-full rounded-2xl border border-[#DCE4E1] bg-white py-3 text-xs font-black text-[#0D6857] hover:bg-emerald-50 shadow-sm transition">✉️ مراسلة إدارة «خوذ بايك» (استفسار / تبليغ / طلب حذف)</button>
+      <button type="button" data-open-contact="اقتراح أو استفسار عام" class="w-full rounded-2xl border border-[#DCE4E1] bg-white py-3 text-xs font-black text-[#0D6857] hover:bg-emerald-50 shadow-sm transition">✉️ مراسلة إدارة «وسيطك» (استفسار / تبليغ / طلب حذف)</button>
     </section>
   </main>
 
@@ -264,7 +267,7 @@
     <div class="mx-auto grid max-w-2xl grid-cols-3 px-1 pt-2 pb-2.5 text-center">
       <button type="button" data-tab="market" class="kb-nav-btn active flex flex-col items-center gap-0.5 text-slate-500">
         <span class="text-xl leading-none">🧺</span>
-        <span class="text-[11px] font-extrabold">خوذ بايك</span>
+        <span class="text-[11px] font-extrabold">وسيطك</span>
       </button>
       <button type="button" data-tab="map" class="kb-nav-btn flex flex-col items-center gap-0.5 text-slate-500">
         <span class="text-xl leading-none">🗺️</span>
@@ -302,7 +305,7 @@
             <select id="ofCat" required class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]"></select>
           </div>
           <div>
-            <label for="ofPrice" class="block text-xs font-extrabold text-slate-700 mb-1">السعر (د.ت)</label>
+            <label for="ofPrice" class="block text-xs font-extrabold text-slate-700 mb-1">السعر (<span id="ofCurrencyLbl">د.ت</span>)</label>
             <input id="ofPrice" type="number" min="0.001" step="0.001" required placeholder="5.250" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" dir="ltr" />
           </div>
         </div>
@@ -322,7 +325,10 @@
         </div>
         <div>
           <label for="ofPhone" class="block text-xs font-extrabold text-slate-700 mb-1">رقم الهاتف للتواصل</label>
-          <input id="ofPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="55192340 أو +216 55192340" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" dir="ltr" />
+          <div class="flex items-center gap-1.5" dir="ltr">
+            <span id="ofDialBadge" class="shrink-0 rounded-xl border border-[#DCE4E1] bg-emerald-50 px-2.5 py-2 text-xs font-black text-[#0D6857]">+216</span>
+            <input id="ofPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="55192340" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" dir="ltr" />
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2 items-end">
           <div>
@@ -349,7 +355,7 @@
       <p id="quickCurrentPrice" class="text-xs font-extrabold text-amber-800"></p>
       <form id="quickPriceForm" class="space-y-3">
         <div>
-          <label for="quickNewPrice" class="block text-xs font-extrabold text-slate-700 mb-1">السعر الجديد (د.ت) — إذا نزل السعر تظهر شارة «تخفيض الآن 🔥»</label>
+          <label for="quickNewPrice" class="block text-xs font-extrabold text-slate-700 mb-1">السعر الجديد (<span class="js-cur-lbl">د.ت</span>) — إذا نزل السعر تظهر شارة «تخفيض الآن 🔥»</label>
           <input id="quickNewPrice" type="number" min="0.001" step="0.001" required class="w-full rounded-xl border-2 border-[#0D6857] bg-[#F8FAF9] px-3 py-2.5 text-sm font-black outline-none" dir="ltr" />
         </div>
         <button type="submit" class="w-full rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 text-xs font-black text-white">حفظ السعر الجديد</button>
@@ -412,7 +418,7 @@
     <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl space-y-3 text-center">
       <div class="text-3xl">⚠️</div>
       <h3 class="text-base font-black text-rose-800">حذف الحساب والبيانات نهائياً</h3>
-      <p class="text-xs font-semibold text-slate-600">سيتم حذف ملف حسابك وجميع عروضك وبطاقاتك المسجلة على «خوذ بايك» بشكل نهائي.</p>
+      <p class="text-xs font-semibold text-slate-600">سيتم حذف ملف حسابك وجميع عروضك وبطاقاتك المسجلة على «وسيطك» بشكل نهائي.</p>
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button type="button" data-close-modal="deleteAccountModal" class="rounded-xl bg-slate-100 py-2.5 text-xs font-black text-slate-700">إلغاء</button>
         <button id="confirmDeleteAccBtn" type="button" class="rounded-xl bg-rose-600 py-2.5 text-xs font-black text-white">نعم، احذف نهائياً</button>
@@ -428,8 +434,8 @@
         <button type="button" data-close-modal="termsModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
       </div>
       <div class="space-y-2.5 text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
-        <p><strong>1. طبيعة المنصة:</strong> «خوذ بايك» هي <strong>مبادرة فردية مجانية غير ربحية</strong> تقتصر على دور الوسيط التقني للربط بين المواطنين والحرفيين وأصحاب العروض في الولايات الـ 24، ولا تتدخل في البيع أو الشراء أو الاتفاقات المالية.</p>
-        <p><strong>2. شرعية المعروضات وإخلاء المسؤولية:</strong> يتحمل الناشر وحده كامل المسؤولية المدنية والجزائية عن معروضاته، ولا تتحمل المنصة أي مسؤولية إذا تبيّن أن السلعة <strong>مسروقة أو مقلّدة أو مجهولة المصدر أو مخالفة للقانون التونسي</strong>.</p>
+        <p><strong>1. طبيعة المنصة:</strong> «وسيطك» هي <strong>مبادرة فردية مجانية غير ربحية</strong> تقتصر على دور الوسيط التقني للربط بين المواطنين والحرفيين وأصحاب العروض في مختلف المناطق والدول، ولا تتدخل في البيع أو الشراء أو الاتفاقات المالية.</p>
+        <p><strong>2. شرعية المعروضات وإخلاء المسؤولية:</strong> يتحمل الناشر وحده كامل المسؤولية المدنية والجزائية عن معروضاته، ولا تتحمل المنصة أي مسؤولية إذا تبيّن أن السلعة <strong>مسروقة أو مقلّدة أو مجهولة المصدر أو مخالفة للقوانين المعمول بها</strong>.</p>
         <p><strong>3. الرقابة الذاتية والتبليغ:</strong> يُمنع نشر الخمور والممنوعات والألفاظ السوقية أو نشر أرقام هواتف الغير دون إذن. تحتفظ الإدارة بحق الحذف الفوري، كما يُخفى تلقائياً أي إعلان يتلقى 3 بلاغات.</p>
         <p><strong>4. صلاحية الإعلانات:</strong> تُحذف كل إعلانات البيع والشراء تلقائياً بعد <strong>24 ساعة</strong> (أو المدة الأقصر المختارة)، ويمكن إغلاقها فوراً بزر «تم البيع».</p>
         <p><strong>5. الصيانة العاجلة:</strong> خدمة للصيانة المستعجلة فقط ولا تغني عن أرقام النجدة الرسمية: الحماية المدنية (<strong>198</strong>)، الشرطة (<strong>197</strong>)، الحرس الوطني (<strong>193</strong>)، والإسعاف (<strong>190</strong>).</p>
@@ -446,7 +452,7 @@
   <div id="installAppModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
     <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl space-y-3.5">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h3 class="text-base font-black text-[#0D6857]">📲 تنزيل وتثبيت تطبيق «خوذ بايك»</h3>
+        <h3 class="text-base font-black text-[#0D6857]">📲 تنزيل وتثبيت تطبيق «وسيطك»</h3>
         <button type="button" data-close-modal="installAppModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
       </div>
 
@@ -485,10 +491,10 @@
       <div class="rounded-2xl border border-slate-200 bg-[#F8FAF9] p-3.5 text-center space-y-2">
         <h4 class="text-xs sm:text-sm font-black text-[#132A23]">📷 الخيار 3: امسح الـ QR كود بكاميرا هاتف آخر</h4>
         <p class="text-[11px] font-semibold text-slate-600">
-          موجّه مباشرة إلى رابط تطبيق «خوذ بايك» لتسهيل نشره في المحلات والبطاقات:
+          موجّه مباشرة إلى رابط تطبيق «وسيطك» لتسهيل نشره في المحلات والبطاقات:
         </p>
         <div class="mx-auto inline-flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fcompstory2-lang.github.io%2Fkouthbayek%2F" alt="QR كود تطبيق خوذ بايك" loading="lazy" class="h-36 w-36 rounded-lg" />
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fcompstory2-lang.github.io%2Fkouthbayek%2F" alt="QR كود تطبيق وسيطك" loading="lazy" class="h-36 w-36 rounded-lg" />
           <span class="text-[10px] font-bold text-slate-500" dir="ltr">compstory2-lang.github.io/kouthbayek</span>
         </div>
       </div>
