@@ -1,11 +1,12 @@
-// وسيطك — ملف الإعدادات العالمي والترجمة التلقائية (config.js: العملات، الرموز الدولية، اللغات، وفئات السوق)
+// وسيطك — ملف الإعدادات العالمي الشامل (config.js: كل دول العالم — فلسطين معتمدة وIL مستثناة، الرموز الدولية، العملات، واللغات)
 (() => {
   'use strict';
 
   const HR = 3600000; // ساعة واحدة بالملي ثانية
 
-  // 1) دليل الدول العالمي (الرمز الهاتفي الدولي + العملة + اللغة الافتراضية + الاسم)
+  // قائمة الدول والمناطق الجغرافية المعتمدة (فلسطين معتمدة وIL مستثناة) مع الرمز الدولي والعملة واللغة الافتراضية
   const COUNTRY_META = {
+    // الدول العربية
     TN: { ar: 'تونس', fr: 'Tunisie', de: 'Tunesien', en: 'Tunisia', dial: '+216', currency: 'د.ت', lang: 'ar' },
     LY: { ar: 'ليبيا', fr: 'Libye', de: 'Libyen', en: 'Libya', dial: '+218', currency: 'د.ل', lang: 'ar' },
     DZ: { ar: 'الجزائر', fr: 'Algérie', de: 'Algerien', en: 'Algeria', dial: '+213', currency: 'د.ج', lang: 'ar' },
@@ -25,25 +26,181 @@
     PS: { ar: 'فلسطين', fr: 'Palestine', de: 'Palästina', en: 'Palestine', dial: '+970', currency: '₪', lang: 'ar' },
     SD: { ar: 'السودان', fr: 'Soudan', de: 'Sudan', en: 'Sudan', dial: '+249', currency: 'ج.س', lang: 'ar' },
     YE: { ar: 'اليمن', fr: 'Yémen', de: 'Jemen', en: 'Yemen', dial: '+967', currency: 'ر.ي', lang: 'ar' },
+    SO: { ar: 'الصومال', fr: 'Somalie', de: 'Somalia', en: 'Somalia', dial: '+252', currency: 'SOS', lang: 'ar' },
+    DJ: { ar: 'جيبوتي', fr: 'Djibouti', de: 'Dschibuti', en: 'Djibouti', dial: '+253', currency: 'DJF', lang: 'ar' },
+    KM: { ar: 'جزر القمر', fr: 'Comores', de: 'Komoren', en: 'Comoros', dial: '+269', currency: 'KMF', lang: 'ar' },
+
+    // أوروبا
     FR: { ar: 'فرنسا', fr: 'France', de: 'Frankreich', en: 'France', dial: '+33', currency: '€', lang: 'fr' },
     BE: { ar: 'بلجيكا', fr: 'Belgique', de: 'Belgien', en: 'Belgium', dial: '+32', currency: '€', lang: 'fr' },
-    LU: { ar: 'لوكسمبورغ', fr: 'Luxembourg', de: 'Luxemburg', en: 'Luxembourg', dial: '+352', currency: '€', lang: 'fr' },
-    MC: { ar: 'موناكو', fr: 'Monaco', de: 'Monaco', en: 'Monaco', dial: '+377', currency: '€', lang: 'fr' },
     DE: { ar: 'ألمانيا', fr: 'Allemagne', de: 'Deutschland', en: 'Germany', dial: '+49', currency: '€', lang: 'de' },
     AT: { ar: 'النمسا', fr: 'Autriche', de: 'Österreich', en: 'Austria', dial: '+43', currency: '€', lang: 'de' },
     CH: { ar: 'سويسرا', fr: 'Suisse', de: 'Schweiz', en: 'Switzerland', dial: '+41', currency: 'CHF', lang: 'de' },
     IT: { ar: 'إيطاليا', fr: 'Italie', de: 'Italien', en: 'Italy', dial: '+39', currency: '€', lang: 'en' },
     ES: { ar: 'إسبانيا', fr: 'Espagne', de: 'Spanien', en: 'Spain', dial: '+34', currency: '€', lang: 'en' },
+    PT: { ar: 'البرتغال', fr: 'Portugal', de: 'Portugal', en: 'Portugal', dial: '+351', currency: '€', lang: 'en' },
     NL: { ar: 'هولندا', fr: 'Pays-Bas', de: 'Niederlande', en: 'Netherlands', dial: '+31', currency: '€', lang: 'en' },
+    LU: { ar: 'لوكسمبورغ', fr: 'Luxembourg', de: 'Luxemburg', en: 'Luxembourg', dial: '+352', currency: '€', lang: 'fr' },
     GB: { ar: 'بريطانيا', fr: 'Royaume-Uni', de: 'Großbritannien', en: 'United Kingdom', dial: '+44', currency: '£', lang: 'en' },
+    IE: { ar: 'إيرلندا', fr: 'Irlande', de: 'Irland', en: 'Ireland', dial: '+353', currency: '€', lang: 'en' },
+    SE: { ar: 'السويد', fr: 'Suède', de: 'Schweden', en: 'Sweden', dial: '+46', currency: 'SEK', lang: 'en' },
+    NO: { ar: 'النرويج', fr: 'Norvège', de: 'Norwegen', en: 'Norway', dial: '+47', currency: 'NOK', lang: 'en' },
+    DK: { ar: 'الدنمارك', fr: 'Danemark', de: 'Dänemark', en: 'Denmark', dial: '+45', currency: 'DKK', lang: 'en' },
+    FI: { ar: 'فنلندا', fr: 'Finlande', de: 'Finnland', en: 'Finland', dial: '+358', currency: '€', lang: 'en' },
+    PL: { ar: 'بولندا', fr: 'Pologne', de: 'Polen', en: 'Poland', dial: '+48', currency: 'PLN', lang: 'en' },
+    RO: { ar: 'رومانيا', fr: 'Roumanie', de: 'Rumänien', en: 'Romania', dial: '+40', currency: 'RON', lang: 'en' },
+    BG: { ar: 'بلغاريا', fr: 'Bulgarie', de: 'Bulgarien', en: 'Bulgaria', dial: '+359', currency: 'BGN', lang: 'en' },
+    GR: { ar: 'اليونان', fr: 'Grèce', de: 'Griechenland', en: 'Greece', dial: '+30', currency: '€', lang: 'en' },
+    HU: { ar: 'المجر', fr: 'Hongrie', de: 'Ungarn', en: 'Hungary', dial: '+36', currency: 'HUF', lang: 'en' },
+    CZ: { ar: 'التشيك', fr: 'Tchéquie', de: 'Tschechien', en: 'Czechia', dial: '+420', currency: 'CZK', lang: 'en' },
+    SK: { ar: 'سلوفاكيا', fr: 'Slovaquie', de: 'Slowakei', en: 'Slovakia', dial: '+421', currency: '€', lang: 'en' },
+    HR: { ar: 'كرواتيا', fr: 'Croatie', de: 'Kroatien', en: 'Croatia', dial: '+385', currency: '€', lang: 'en' },
+    SI: { ar: 'سلوفينيا', fr: 'Slovénie', de: 'Slowenien', en: 'Slovenia', dial: '+386', currency: '€', lang: 'en' },
+    RS: { ar: 'صربيا', fr: 'Serbie', de: 'Serbien', en: 'Serbia', dial: '+381', currency: 'RSD', lang: 'en' },
+    BA: { ar: 'البوسنة والهرسك', fr: 'Bosnie-Herzégovine', de: 'Bosnien und Herzegowina', en: 'Bosnia & Herzegovina', dial: '+387', currency: 'BAM', lang: 'en' },
+    ME: { ar: 'الجبل الأسود', fr: 'Monténégro', de: 'Montenegro', en: 'Montenegro', dial: '+382', currency: '€', lang: 'en' },
+    MK: { ar: 'مقدونيا الشمالية', fr: 'Macédoine du Nord', de: 'Nordmazedonien', en: 'North Macedonia', dial: '+389', currency: 'MKD', lang: 'en' },
+    AL: { ar: 'ألبانيا', fr: 'Albanie', de: 'Albanien', en: 'Albania', dial: '+355', currency: 'ALL', lang: 'en' },
+    BG_X: { ar: 'بلغاريا', fr: 'Bulgarie', de: 'Bulgarien', en: 'Bulgaria', dial: '+359', currency: 'BGN', lang: 'en' },
+    LT: { ar: 'ليتوانيا', fr: 'Lituanie', de: 'Litauen', en: 'Lithuania', dial: '+370', currency: '€', lang: 'en' },
+    LV: { ar: 'لاتفيا', fr: 'Lettonie', de: 'Lettland', en: 'Latvia', dial: '+371', currency: '€', lang: 'en' },
+    EE: { ar: 'إستونيا', fr: 'Estonie', de: 'Estland', en: 'Estonia', dial: '+372', currency: '€', lang: 'en' },
+    IS: { ar: 'آيسلندا', fr: 'Islande', de: 'Island', en: 'Iceland', dial: '+354', currency: 'ISK', lang: 'en' },
+    MT: { ar: 'مالطا', fr: 'Malte', de: 'Malta', en: 'Malta', dial: '+356', currency: '€', lang: 'en' },
+    CY: { ar: 'قبرص', fr: 'Chypre', de: 'Zypern', en: 'Cyprus', dial: '+357', currency: '€', lang: 'en' },
+    UA: { ar: 'أوكرانيا', fr: 'Ukraine', de: 'Ukraine', en: 'Ukraine', dial: '+380', currency: 'UAH', lang: 'en' },
+    BY: { ar: 'بيلاروسيا', fr: 'Biélorussie', de: 'Belarus', en: 'Belarus', dial: '+375', currency: 'BYN', lang: 'en' },
+    MD: { ar: 'مولدوفا', fr: 'Moldavie', de: 'Moldau', en: 'Moldova', dial: '+373', currency: 'MDL', lang: 'en' },
+    RU: { ar: 'روسيا', fr: 'Russie', de: 'Russland', en: 'Russia', dial: '+7', currency: 'RUB', lang: 'en' },
+
+    // آسيا والشرق الأوسط (فلسطين معتمدة وIL مستثناة)
+    TR: { ar: 'تركيا', fr: 'Turquie', de: 'Türkei', en: 'Turkey', dial: '+90', currency: '₺', lang: 'en' },
+    IR: { ar: 'إيران', fr: 'Iran', de: 'Iran', en: 'Iran', dial: '+98', currency: 'IRR', lang: 'en' },
+    AF: { ar: 'أفغانستان', fr: 'Afghanistan', de: 'Afghanistan', en: 'Afghanistan', dial: '+93', currency: 'AFN', lang: 'en' },
+    PK: { ar: 'باكستان', fr: 'Pakistan', de: 'Pakistan', en: 'Pakistan', dial: '+92', currency: 'PKR', lang: 'en' },
+    IN: { ar: 'الهند', fr: 'Inde', de: 'Indien', en: 'India', dial: '+91', currency: '₹', lang: 'en' },
+    BD: { ar: 'بنغلاديش', fr: 'Bangladesh', de: 'Bangladesch', en: 'Bangladesh', dial: '+880', currency: 'BDT', lang: 'en' },
+    LK: { ar: 'سريلانكا', fr: 'Sri Lanka', de: 'Sri Lanka', en: 'Sri Lanka', dial: '+94', currency: 'LKR', lang: 'en' },
+    NP: { ar: 'نيبال', fr: 'Népal', de: 'Nepal', en: 'Nepal', dial: '+977', currency: 'NPR', lang: 'en' },
+    BT: { ar: 'بوتان', fr: 'Bhoutan', de: 'Bhutan', en: 'Bhutan', dial: '+975', currency: 'BTN', lang: 'en' },
+    MV: { ar: 'المالديف', fr: 'Maldives', de: 'Malediven', en: 'Maldives', dial: '+960', currency: 'MVR', lang: 'en' },
+    CN: { ar: 'الصين', fr: 'Chine', de: 'China', en: 'China', dial: '+86', currency: '¥', lang: 'en' },
+    JP: { ar: 'اليابان', fr: 'Japon', de: 'Japan', en: 'Japan', dial: '+81', currency: '¥', lang: 'en' },
+    KR: { ar: 'كوريا الجنوبية', fr: 'Corée du Sud', de: 'Südkorea', en: 'South Korea', dial: '+82', currency: '₩', lang: 'en' },
+    KP: { ar: 'كوريا الشمالية', fr: 'Corée du Nord', de: 'Nordkorea', en: 'North Korea', dial: '+850', currency: 'KPW', lang: 'en' },
+    MN: { ar: 'منغوليا', fr: 'Mongolie', de: 'Mongolei', en: 'Mongolia', dial: '+976', currency: 'MNT', lang: 'en' },
+    TW: { ar: 'تايوان', fr: 'Taïwan', de: 'Taiwan', en: 'Taiwan', dial: '+886', currency: 'TWD', lang: 'en' },
+    HK: { ar: 'هونغ كونغ', fr: 'Hong Kong', de: 'Hongkong', en: 'Hong Kong', dial: '+852', currency: 'HKD', lang: 'en' },
+    MO: { ar: 'ماكاو', fr: 'Macao', de: 'Macau', en: 'Macao', dial: '+853', currency: 'MOP', lang: 'en' },
+    TH: { ar: 'تايلاند', fr: 'Thaïlande', de: 'Thailand', en: 'Thailand', dial: '+66', currency: '฿', lang: 'en' },
+    VN: { ar: 'فيتنام', fr: 'Vietnam', de: 'Vietnam', en: 'Vietnam', dial: '+84', currency: '₫', lang: 'en' },
+    MY: { ar: 'ماليزيا', fr: 'Malaisie', de: 'Malaysia', en: 'Malaysia', dial: '+60', currency: 'MYR', lang: 'en' },
+    SG: { ar: 'سنغافورة', fr: 'Singapour', de: 'Singapur', en: 'Singapore', dial: '+65', currency: 'SGD', lang: 'en' },
+    ID: { ar: 'إندونيسيا', fr: 'Indonésie', de: 'Indonesien', en: 'Indonesia', dial: '+62', currency: 'IDR', lang: 'en' },
+    PH: { ar: 'الفلبين', fr: 'Philippines', de: 'Philippinen', en: 'Philippines', dial: '+63', currency: '₱', lang: 'en' },
+    KH: { ar: 'كمبوديا', fr: 'Cambodge', de: 'Kambodscha', en: 'Cambodia', dial: '+855', currency: 'KHR', lang: 'en' },
+    LA: { ar: 'لاوس', fr: 'Laos', de: 'Laos', en: 'Laos', dial: '+856', currency: 'LAK', lang: 'en' },
+    MM: { ar: 'ميانمار', fr: 'Myanmar', de: 'Myanmar', en: 'Myanmar', dial: '+95', currency: 'MMK', lang: 'en' },
+    BN: { ar: 'بروناي', fr: 'Brunei', de: 'Brunei', en: 'Brunei', dial: '+673', currency: 'BND', lang: 'en' },
+    TL: { ar: 'تيمور الشرقية', fr: 'Timor oriental', de: 'Osttimor', en: 'Timor-Leste', dial: '+670', currency: '$', lang: 'en' },
+    KZ: { ar: 'كازاخستان', fr: 'Kazakhstan', de: 'Kasachstan', en: 'Kazakhstan', dial: '+7', currency: 'KZT', lang: 'en' },
+    UZ: { ar: 'أوزبكستان', fr: 'Ouzbékistan', de: 'Usbekistan', en: 'Uzbekistan', dial: '+998', currency: 'UZS', lang: 'en' },
+    TM: { ar: 'تركمانستان', fr: 'Turkménistan', de: 'Turkmenistan', en: 'Turkmenistan', dial: '+993', currency: 'TMT', lang: 'en' },
+    KG: { ar: 'قيرغيزستان', fr: 'Kirghizistan', de: 'Kirgisistan', en: 'Kyrgyzstan', dial: '+996', currency: 'KGS', lang: 'en' },
+    TJ: { ar: 'طاجيكستان', fr: 'Tadjikistan', de: 'Tadschikistan', en: 'Tajikistan', dial: '+992', currency: 'TJS', lang: 'en' },
+    AM: { ar: 'أرمينيا', fr: 'Arménie', de: 'Armenien', en: 'Armenia', dial: '+374', currency: 'AMD', lang: 'en' },
+    AZ: { ar: 'أذربيجان', fr: 'Azerbaïdjan', de: 'Aserbaidschan', en: 'Azerbaijan', dial: '+994', currency: 'AZN', lang: 'en' },
+    GE: { ar: 'جورجيا', fr: 'Géorgie', de: 'Georgien', en: 'Georgia', dial: '+995', currency: 'GEL', lang: 'en' },
+
+    // أفريقيا
+    NG: { ar: 'نيجيريا', fr: 'Nigeria', de: 'Nigeria', en: 'Nigeria', dial: '+234', currency: '₦', lang: 'en' },
+    GH: { ar: 'غانا', fr: 'Ghana', de: 'Ghana', en: 'Ghana', dial: '+233', currency: 'GHS', lang: 'en' },
+    SN: { ar: 'السنغال', fr: 'Sénégal', de: 'Senegal', en: 'Senegal', dial: '+221', currency: 'XOF', lang: 'fr' },
+    CI: { ar: 'ساحل العاج', fr: 'Côte d’Ivoire', de: 'Elfenbeinküste', en: 'Côte d’Ivoire', dial: '+225', currency: 'XOF', lang: 'fr' },
+    ML: { ar: 'مالي', fr: 'Mali', de: 'Mali', en: 'Mali', dial: '+223', currency: 'XOF', lang: 'fr' },
+    BF: { ar: 'بوركينا فاسو', fr: 'Burkina Faso', de: 'Burkina Faso', en: 'Burkina Faso', dial: '+226', currency: 'XOF', lang: 'fr' },
+    NE: { ar: 'النيجر', fr: 'Niger', de: 'Niger', en: 'Niger', dial: '+227', currency: 'XOF', lang: 'fr' },
+    GN: { ar: 'غينيا', fr: 'Guinée', de: 'Guinea', en: 'Guinea', dial: '+224', currency: 'GNF', lang: 'fr' },
+    GW: { ar: 'غينيا بيساو', fr: 'Guinée-Bissau', de: 'Guinea-Bissau', en: 'Guinea-Bissau', dial: '+245', currency: 'XOF', lang: 'fr' },
+    SL: { ar: 'سيراليون', fr: 'Sierra Leone', de: 'Sierra Leone', en: 'Sierra Leone', dial: '+232', currency: 'SLE', lang: 'en' },
+    LR: { ar: 'ليبيريا', fr: 'Libéria', de: 'Liberia', en: 'Liberia', dial: '+231', currency: 'LRD', lang: 'en' },
+    TG: { ar: 'توغو', fr: 'Togo', de: 'Togo', en: 'Togo', dial: '+228', currency: 'XOF', lang: 'fr' },
+    BJ: { ar: 'بنين', fr: 'Bénin', de: 'Benin', en: 'Benin', dial: '+229', currency: 'XOF', lang: 'fr' },
+    CM: { ar: 'الكاميرون', fr: 'Cameroun', de: 'Kamerun', en: 'Cameroon', dial: '+237', currency: 'XAF', lang: 'fr' },
+    TD: { ar: 'تشاد', fr: 'Tchad', de: 'Tschad', en: 'Chad', dial: '+235', currency: 'XAF', lang: 'fr' },
+    CF: { ar: 'أفريقيا الوسطى', fr: 'Centrafrique', de: 'Zentralafrikanische Rep.', en: 'Central African Rep.', dial: '+236', currency: 'XAF', lang: 'fr' },
+    CG: { ar: 'الكونغو', fr: 'Congo', de: 'Republik Kongo', en: 'Congo', dial: '+242', currency: 'XAF', lang: 'fr' },
+    CD: { ar: 'الكونغو الديمقراطية', fr: 'RD Congo', de: 'DR Kongo', en: 'DR Congo', dial: '+243', currency: 'CDF', lang: 'fr' },
+    GA: { ar: 'الغابون', fr: 'Gabon', de: 'Gabun', en: 'Gabon', dial: '+241', currency: 'XAF', lang: 'fr' },
+    GQ: { ar: 'غينيا الاستوائية', fr: 'Guinée équatoriale', de: 'Äquatorialguinea', en: 'Equatorial Guinea', dial: '+240', currency: 'XAF', lang: 'fr' },
+    ST: { ar: 'ساو تومي وبرينسيب', fr: 'Sao Tomé-et-Principe', de: 'São Tomé und Príncipe', en: 'São Tomé & Príncipe', dial: '+239', currency: 'STN', lang: 'en' },
+    CV: { ar: 'الرأس الأخضر', fr: 'Cap-Vert', de: 'Kap Verde', en: 'Cabo Verde', dial: '+238', currency: 'CVE', lang: 'en' },
+    GM: { ar: 'غامبيا', fr: 'Gambie', de: 'Gambia', en: 'Gambia', dial: '+220', currency: 'GMD', lang: 'en' },
+    ET: { ar: 'إثيوبيا', fr: 'Éthiopie', de: 'Äthiopien', en: 'Ethiopia', dial: '+251', currency: 'ETB', lang: 'en' },
+    ER: { ar: 'إريتريا', fr: 'Érythrée', de: 'Eritrea', en: 'Eritrea', dial: '+291', currency: 'ERN', lang: 'en' },
+    KE: { ar: 'كينيا', fr: 'Kenya', de: 'Kenia', en: 'Kenya', dial: '+254', currency: 'KES', lang: 'en' },
+    UG: { ar: 'أوغندا', fr: 'Ouganda', de: 'Uganda', en: 'Uganda', dial: '+256', currency: 'UGX', lang: 'en' },
+    TZ: { ar: 'تنزانيا', fr: 'Tanzanie', de: 'Tansania', en: 'Tanzania', dial: '+255', currency: 'TZS', lang: 'en' },
+    RW: { ar: 'رواندا', fr: 'Rwanda', de: 'Ruanda', en: 'Rwanda', dial: '+250', currency: 'RWF', lang: 'en' },
+    BI: { ar: 'بوروندي', fr: 'Burundi', de: 'Burundi', en: 'Burundi', dial: '+257', currency: 'BIF', lang: 'fr' },
+    SS: { ar: 'جنوب السودان', fr: 'Soudan du Sud', de: 'Südsudan', en: 'South Sudan', dial: '+211', currency: 'SSP', lang: 'en' },
+    AO: { ar: 'أنغولا', fr: 'Angola', de: 'Angola', en: 'Angola', dial: '+244', currency: 'AOA', lang: 'en' },
+    MZ: { ar: 'موزمبيق', fr: 'Mozambique', de: 'Mosambik', en: 'Mozambique', dial: '+258', currency: 'MZN', lang: 'en' },
+    ZM: { ar: 'زامبيا', fr: 'Zambie', de: 'Sambia', en: 'Zambia', dial: '+260', currency: 'ZMW', lang: 'en' },
+    ZW: { ar: 'زيمبابوي', fr: 'Zimbabwe', de: 'Simbabwe', en: 'Zimbabwe', dial: '+263', currency: 'ZWL', lang: 'en' },
+    MW: { ar: 'ملاوي', fr: 'Malawi', de: 'Malawi', en: 'Malawi', dial: '+265', currency: 'MWK', lang: 'en' },
+    BW: { ar: 'بوتسوانا', fr: 'Botswana', de: 'Botsuana', en: 'Botswana', dial: '+267', currency: 'BWP', lang: 'en' },
+    NA: { ar: 'ناميبيا', fr: 'Namibie', de: 'Namibia', en: 'Namibia', dial: '+264', currency: 'NAD', lang: 'en' },
+    ZA: { ar: 'جنوب أفريقيا', fr: 'Afrique du Sud', de: 'Südafrika', en: 'South Africa', dial: '+27', currency: 'ZAR', lang: 'en' },
+    SZ: { ar: 'إسواتيني', fr: 'Eswatini', de: 'Eswatini', en: 'Eswatini', dial: '+268', currency: 'SZL', lang: 'en' },
+    LS: { ar: 'ليسوتو', fr: 'Lesotho', de: 'Lesotho', en: 'Lesotho', dial: '+266', currency: 'LSL', lang: 'en' },
+    MG: { ar: 'مدغشقر', fr: 'Madagascar', de: 'Madagaskar', en: 'Madagascar', dial: '+261', currency: 'MGA', lang: 'fr' },
+    MU: { ar: 'موريشيوس', fr: 'Maurice', de: 'Mauritius', en: 'Mauritius', dial: '+230', currency: 'MUR', lang: 'en' },
+    SC: { ar: 'سيشل', fr: 'Seychelles', de: 'Seychellen', en: 'Seychelles', dial: '+248', currency: 'SCR', lang: 'en' },
+
+    // الأمريكتان
     US: { ar: 'الولايات المتحدة', fr: 'États-Unis', de: 'USA', en: 'United States', dial: '+1', currency: '$', lang: 'en' },
     CA: { ar: 'كندا', fr: 'Canada', de: 'Kanada', en: 'Canada', dial: '+1', currency: 'CAD', lang: 'fr' },
-    TR: { ar: 'تركيا', fr: 'Turquie', de: 'Türkei', en: 'Turkey', dial: '+90', currency: '₺', lang: 'en' }
+    MX: { ar: 'المكسيك', fr: 'Mexique', de: 'Mexiko', en: 'Mexico', dial: '+52', currency: 'MXN', lang: 'en' },
+    BR: { ar: 'البرازيل', fr: 'Brésil', de: 'Brasilien', en: 'Brazil', dial: '+55', currency: 'BRL', lang: 'en' },
+    AR: { ar: 'الأرجنتين', fr: 'Argentine', de: 'Argentinien', en: 'Argentina', dial: '+54', currency: 'ARS', lang: 'en' },
+    CL: { ar: 'تشيلي', fr: 'Chili', de: 'Chile', en: 'Chile', dial: '+56', currency: 'CLP', lang: 'en' },
+    CO: { ar: 'كولومبيا', fr: 'Colombie', de: 'Kolumbien', en: 'Colombia', dial: '+57', currency: 'COP', lang: 'en' },
+    PE: { ar: 'بيرو', fr: 'Pérou', de: 'Peru', en: 'Peru', dial: '+51', currency: 'PEN', lang: 'en' },
+    VE: { ar: 'فنزويلا', fr: 'Venezuela', de: 'Venezuela', en: 'Venezuela', dial: '+58', currency: 'VES', lang: 'en' },
+    EC: { ar: 'الإكوادور', fr: 'Équateur', de: 'Ecuador', en: 'Ecuador', dial: '+593', currency: '$', lang: 'en' },
+    BO: { ar: 'بوليفيا', fr: 'Bolivie', de: 'Bolivien', en: 'Bolivia', dial: '+591', currency: 'BOB', lang: 'en' },
+    PY: { ar: 'باراغواي', fr: 'Paraguay', de: 'Paraguay', en: 'Paraguay', dial: '+595', currency: 'PYG', lang: 'en' },
+    UY: { ar: 'أوروغواي', fr: 'Uruguay', de: 'Uruguay', en: 'Uruguay', dial: '+598', currency: 'UYU', lang: 'en' },
+    CR: { ar: 'كوستاريكا', fr: 'Costa Rica', de: 'Costa Rica', en: 'Costa Rica', dial: '+506', currency: 'CRC', lang: 'en' },
+    PA: { ar: 'بنما', fr: 'Panama', de: 'Panama', en: 'Panama', dial: '+507', currency: 'PAB', lang: 'en' },
+    GT: { ar: 'غواتيمالا', fr: 'Guatemala', de: 'Guatemala', en: 'Guatemala', dial: '+502', currency: 'GTQ', lang: 'en' },
+    HN: { ar: 'هندوراس', fr: 'Honduras', de: 'Honduras', en: 'Honduras', dial: '+504', currency: 'HNL', lang: 'en' },
+    SV: { ar: 'السلفادور', fr: 'Salvador', de: 'El Salvador', en: 'El Salvador', dial: '+503', currency: '$', lang: 'en' },
+    NI: { ar: 'نيكاراغوا', fr: 'Nicaragua', de: 'Nicaragua', en: 'Nicaragua', dial: '+505', currency: 'NIO', lang: 'en' },
+    CU: { ar: 'كوبا', fr: 'Cuba', de: 'Kuba', en: 'Cuba', dial: '+53', currency: 'CUP', lang: 'en' },
+    DO: { ar: 'جمهورية الدومينيكان', fr: 'Rép. dominicaine', de: 'Dominikanische Rep.', en: 'Dominican Republic', dial: '+1', currency: 'DOP', lang: 'en' },
+    HT: { ar: 'هايتي', fr: 'Haïti', de: 'Haiti', en: 'Haiti', dial: '+509', currency: 'HTG', lang: 'fr' },
+    JM: { ar: 'جامايكا', fr: 'Jamaïque', de: 'Jamaika', en: 'Jamaica', dial: '+1', currency: 'JMD', lang: 'en' },
+    TT: { ar: 'ترينيداد وتوباغو', fr: 'Trinité-et-Tobago', de: 'Trinidad und Tobago', en: 'Trinidad & Tobago', dial: '+1', currency: 'TTD', lang: 'en' },
+    BS: { ar: 'الباهاما', fr: 'Bahamas', de: 'Bahamas', en: 'Bahamas', dial: '+1', currency: 'BSD', lang: 'en' },
+    BB: { ar: 'باربادوس', fr: 'Barbade', de: 'Barbados', en: 'Barbados', dial: '+1', currency: 'BBD', lang: 'en' },
+
+    // أوقيانوسيا
+    AU: { ar: 'أستراليا', fr: 'Australie', de: 'Australien', en: 'Australia', dial: '+61', currency: 'AUD', lang: 'en' },
+    NZ: { ar: 'نيوزيلندا', fr: 'Nouvelle-Zélande', de: 'Neuseeland', en: 'New Zealand', dial: '+64', currency: 'NZD', lang: 'en' },
+    FJ: { ar: 'فيجي', fr: 'Fidji', de: 'Fidschi', en: 'Fiji', dial: '+679', currency: 'FJD', lang: 'en' },
+    PG: { ar: 'بابوا غينيا الجديدة', fr: 'Papouasie-Nouvelle-Guinée', de: 'Papua-Neuguinea', en: 'Papua New Guinea', dial: '+675', currency: 'PGK', lang: 'en' },
+    WS: { ar: 'ساموا', fr: 'Samoa', de: 'Samoa', en: 'Samoa', dial: '+685', currency: 'WST', lang: 'en' },
+    TO: { ar: 'تونغا', fr: 'Tonga', de: 'Tonga', en: 'Tonga', dial: '+676', currency: 'TOP', lang: 'en' },
+    VU: { ar: 'فانواتو', fr: 'Vanuatu', de: 'Vanuatu', en: 'Vanuatu', dial: '+678', currency: 'VUV', lang: 'en' }
   };
+
+  // تأكيد الاستثناء التام لرمز إسرائيل (IL)
+  delete COUNTRY_META.IL;
 
   const DEFAULT_COUNTRY = { code: 'TN', ar: 'تونس', fr: 'Tunisie', de: 'Tunesien', en: 'Tunisia', dial: '+216', currency: 'د.ت', lang: 'ar' };
 
-  // 2) نقاط مرجعية احتياطية عند تعذر GPS
   const TN_GOVERNORATES = [
     { ar: 'تونس', lat: 36.8065, lng: 10.1815 },
     { ar: 'أريانة', lat: 36.8665, lng: 10.1647 },
@@ -71,7 +228,6 @@
     { ar: 'قبلي', lat: 33.7044, lng: 8.9690 }
   ];
 
-  // 3) فئات السوق متعددة اللغات (AR / FR / DE / EN)
   const MARKET_CATS = [
     { id: 'all', label: 'الكل', label_fr: 'Tout', label_de: 'Alle', label_en: 'All', icon: '✨' },
     { id: 'produce', label: 'خضر وغلال طازجة', label_fr: 'Fruits & Légumes frais', label_de: 'Frisches Obst & Gemüse', label_en: 'Fresh Produce & Fruits', icon: '🥬' },
@@ -86,6 +242,7 @@
     { id: 'daily_goods', label: 'مستلزمات وحاجيات حياتية', label_fr: 'Articles essentiels', label_de: 'Täglicher Bedarf', label_en: 'Daily Essentials', icon: '🧺' }
   ];
 
+  const prevCfg = window.KB_CONFIG || {};
   // 4) قاموس واجهة الاستخدام متعدد اللغات (AR / FR / DE / EN)
   const I18N = {
     ar: {
@@ -410,18 +567,17 @@
   const CRAFT_CATS = [{ id: 'all', label: 'الكل', icon: '🧺', group: 'all' }];
   const CRAFT_PRICE_GUIDE = {};
 
-  const existing = window.KB_CONFIG || {};
-  const SUPABASE_URL = existing.SUPABASE_URL || 'https://tlgfwkbsgaiyylhhmywv.supabase.co';
-  const SUPABASE_ANON_KEY = existing.SUPABASE_ANON_KEY || 'Sb_publishable_oW2H_1p5MCX82_bJOObyfA_AplDj2bk';
+  const SUPABASE_URL = prevCfg.SUPABASE_URL || 'https://tlgfwkbsgaiyylhhmywv.supabase.co';
+  const SUPABASE_ANON_KEY = prevCfg.SUPABASE_ANON_KEY || 'Sb_publishable_oW2H_1p5MCX82_bJOObyfA_AplDj2bk';
 
   const ADMIN_EMAILS = Array.from(new Set([
-    ...(Array.isArray(existing.ADMIN_EMAILS) ? existing.ADMIN_EMAILS : []),
+    ...(Array.isArray(prevCfg.ADMIN_EMAILS) ? prevCfg.ADMIN_EMAILS : []),
     'Jabeurj011@gmail.com'
   ]));
-  const ADMIN_USER_IDS = Array.isArray(existing.ADMIN_USER_IDS) ? existing.ADMIN_USER_IDS : [];
+  const ADMIN_USER_IDS = Array.isArray(prevCfg.ADMIN_USER_IDS) ? prevCfg.ADMIN_USER_IDS : [];
 
   window.KB_CONFIG = {
-    ...existing,
+    ...prevCfg,
     HR,
     COUNTRY_META,
     DEFAULT_COUNTRY,
