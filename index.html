@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0D6857" />
+  <meta name="theme-color" content="#005C4B" />
   <title>وسيطك — عروض السوق والباعة المتجولين القريبة منك</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -11,55 +11,56 @@
 </head>
 <body>
 
-  <!-- Top Teal-Green Rounded Header -->
-  <header class="kb-header sticky top-0 z-30 rounded-b-3xl shadow-lg">
-    <div class="mx-auto max-w-2xl px-3 pt-2.5 pb-3 space-y-2">
-      <div class="flex items-center justify-between gap-1.5">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/25 text-lg shadow-sm">🧺</div>
+  <!-- Material Design 3 High-Contrast Top App Bar -->
+  <header class="m3-top-bar sticky top-0 z-30 rounded-b-[28px] shadow-md">
+    <div class="mx-auto max-w-2xl px-3.5 pt-3 pb-3.5 space-y-2.5">
+      <!-- Row 1: App Identity + Language + Actions -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#A6EDD8] text-[#00201A] text-xl font-black shadow-sm">🧺</div>
           <div class="min-w-0">
-            <h1 id="brandTitleTxt" class="text-sm sm:text-base font-black tracking-tight text-white leading-tight truncate">وسيطك</h1>
-            <span id="headerRegionBadge" class="inline-block text-[10px] font-extrabold text-emerald-100 leading-none truncate">تونس • د.ت</span>
+            <h1 id="brandTitleTxt" class="text-base sm:text-lg font-black tracking-tight text-white leading-tight truncate">وسيطك</h1>
+            <span id="headerRegionBadge" class="inline-block rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-black text-[#A6EDD8] leading-none truncate">تونس • د.ت</span>
           </div>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
           <label for="langSelect" class="sr-only">Language</label>
-          <select id="langSelect" aria-label="Language" class="h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-1.5 text-[11px] font-black text-white outline-none">
-            <option value="auto" class="text-[#132A23]">🌐 Auto</option>
-            <option value="ar" class="text-[#132A23]">عربي</option>
-            <option value="fr" class="text-[#132A23]">FR</option>
-            <option value="de" class="text-[#132A23]">DE</option>
-            <option value="en" class="text-[#132A23]">EN</option>
+          <select id="langSelect" aria-label="Language" class="h-10 rounded-full bg-white text-[#0D1D19] border-2 border-[#A6EDD8] px-2.5 text-xs font-black outline-none shadow-sm">
+            <option value="auto">🌐 Auto</option>
+            <option value="ar">عربي</option>
+            <option value="fr">FR</option>
+            <option value="de">DE</option>
+            <option value="en">EN</option>
           </select>
-          <button id="openInstallModalBtn" type="button" class="inline-flex h-8 items-center gap-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#132A23] px-2 text-[11px] font-black shadow-sm transition whitespace-nowrap">
+          <button id="openInstallModalBtn" type="button" class="inline-flex h-10 items-center gap-1 rounded-full bg-[#FFDCBE] hover:bg-[#FFD0A6] text-[#2C1600] border-2 border-[#FFB951] px-3 text-xs font-black shadow-sm transition whitespace-nowrap">
             <span>📲</span><span data-i18n="installBtn">تنزيل</span>
           </button>
-          <button id="openTermsBtn" type="button" class="inline-flex h-8 items-center gap-1 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2 text-[11px] font-extrabold text-white transition whitespace-nowrap">
+          <button id="openTermsBtn" type="button" class="inline-flex h-10 items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 border-2 border-white/30 px-3 text-xs font-black text-white transition whitespace-nowrap">
             <span>⚖️</span><span class="hidden sm:inline" data-i18n="termsBtn">الشروط</span>
           </button>
-          <a href="./privacy.html" id="privacyLinkBtn" title="سياسة الخصوصية" class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs transition">🔒</a>
+          <a href="./privacy.html" id="privacyLinkBtn" title="سياسة الخصوصية" class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 border-2 border-white/30 text-sm text-white transition">🔒</a>
         </div>
       </div>
 
-      <!-- Auto GPS & Distance Scope Control Bar -->
-      <div class="rounded-2xl bg-black/15 border border-white/15 p-2 space-y-2">
-        <div class="flex items-center gap-2">
-          <button id="geoBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 px-3 py-2 text-xs font-black text-[#132A23] shadow-sm transition truncate">
-            <span>📍</span><span id="detectedPlaceBtnTxt">تحديد موقعي تلقائياً</span>
+      <!-- Row 2: M3 Wide GPS Location Pill + Radius Selector -->
+      <div class="rounded-3xl bg-black/20 border border-white/20 p-2.5 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <button id="geoBtn" type="button" class="sm:col-span-8 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full bg-[#FFB951] hover:bg-[#FFA929] active:scale-[0.98] px-4 py-2 text-xs sm:text-sm font-black text-[#2C1600] shadow-sm transition truncate">
+            <span class="text-base">📍</span><span id="detectedPlaceBtnTxt" class="truncate">تحديد موقعي تلقائياً</span>
           </button>
-          <div class="w-36 shrink-0">
+          <div class="sm:col-span-4">
             <label for="radiusSelect" class="sr-only">نطاق البحث</label>
-            <select id="radiusSelect" class="w-full rounded-xl bg-white px-2.5 py-2 text-xs font-black text-[#132A23] shadow-sm outline-none">
+            <select id="radiusSelect" class="w-full min-h-[46px] rounded-full bg-white border-2 border-[#A6EDD8] px-3.5 py-2 text-xs sm:text-sm font-black text-[#0D1D19] shadow-sm outline-none">
               <option value="15" selected data-i18n="within15">ضمن 15 كم</option>
               <option value="50" data-i18n="within50">ضمن 50 كم</option>
               <option value="100" data-i18n="within100">ضمن 100 كم</option>
             </select>
           </div>
         </div>
-        <div class="flex items-center justify-between gap-2 pt-0.5">
-          <span id="detectedCoordsHint" class="text-[10px] font-bold text-emerald-100 truncate">📡 يكتشف موقعك تلقائياً عبر الخريطة</span>
-          <span id="syncBadge" class="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[10px] font-bold text-emerald-50 whitespace-nowrap">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
+        <div class="flex items-center justify-between gap-2 px-1">
+          <span id="detectedCoordsHint" class="text-[11px] font-extrabold text-[#D3F7EC] truncate">📡 يكتشف موقعك تلقائياً عبر الخريطة</span>
+          <span id="syncBadge" class="inline-flex items-center gap-1.5 rounded-full bg-black/30 border border-white/20 px-2.5 py-1 text-[10px] font-black text-white whitespace-nowrap">
+            <span class="h-2 w-2 rounded-full bg-[#5CF2C7]"></span>
             <span>متصل بـ Supabase</span>
           </span>
         </div>
@@ -68,220 +69,231 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-2xl px-3.5 pt-3.5 pb-20 space-y-4">
+  <main class="mx-auto max-w-2xl px-3.5 pt-4 pb-24 space-y-4">
 
     <!-- ==================== TAB 1: MARKET (وسيطك) ==================== -->
-    <section id="tab-market" class="tab-panel space-y-3.5">
-      <div class="flex items-center gap-2">
-        <div class="relative flex-1">
-          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-emerald-800">🔍</span>
-          <input id="marketSearch" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="ابحث عن خضر، غلال، لحوم، نصبات، ربا فاكهة، سوق أسبوعي..." class="w-full rounded-2xl border border-[#DCE4E1] bg-white py-2.5 pr-9 pl-3 text-xs sm:text-sm font-bold text-[#132A23] placeholder:text-slate-400 outline-none focus:border-[#0D6857]" />
+    <section id="tab-market" class="tab-panel space-y-4">
+      <!-- M3 Wide Search Bar + Full-Width Primary CTA Button -->
+      <div class="space-y-2.5">
+        <div class="relative">
+          <span class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-base text-[#006B58]">🔍</span>
+          <input id="marketSearch" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="ابحث عن خضر، غلال، لحوم، نصبات، ربا فاكهة، سوق أسبوعي..." class="w-full min-h-[50px] rounded-full border-2 border-[#BFCAC6] bg-white py-2.5 pr-11 pl-4 text-sm font-bold text-[#0D1D19] placeholder:text-[#556661] shadow-sm outline-none focus:border-[#006B58]" />
         </div>
-        <button id="openOfferModalBtn" type="button" class="shrink-0 rounded-2xl bg-[#0D6857] hover:bg-[#094D40] active:scale-95 px-3.5 py-2.5 text-xs sm:text-sm font-black text-white shadow-sm transition" data-i18n="addOfferBtn">+ أضف عرضاً</button>
+        <button id="openOfferModalBtn" type="button" class="m3-btn-filled w-full flex items-center justify-center gap-2 px-5 py-3 text-sm sm:text-base tracking-wide">
+          <span class="text-lg leading-none">➕</span>
+          <span data-i18n="addOfferBtn">+ أضف عرضاً</span>
+        </button>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-1.5">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="marketShowAllBtn" type="button" class="rounded-full bg-[#0D6857] px-3 py-1 text-xs font-extrabold text-white">✨ الكل (<span id="statOffersCount">0</span>)</button>
-          <button id="marketToggleCatsBtn" type="button" class="rounded-full border border-[#D4DFDB] bg-white px-3 py-1 text-xs font-extrabold text-[#132A23]" data-i18n="catsBtn">📂 الفئات</button>
-          <button id="marketFavsBtn" type="button" class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-950">⭐ المفضّلة (<span id="favCatsCount">0</span>)</button>
-          <button id="marketFiltersToggleBtn" type="button" class="rounded-full border border-[#D4DFDB] bg-white px-3 py-1 text-xs font-extrabold text-[#132A23]" data-i18n="filtersBtn">🎛️ فلاتر</button>
+      <!-- M3 Filter Chips Row (High Contrast) -->
+      <div class="space-y-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button id="marketShowAllBtn" type="button" class="min-h-[44px] rounded-full bg-[#006B58] text-white border-2 border-[#006B58] px-3 py-2 text-xs font-black shadow-sm">✨ الكل (<span id="statOffersCount">0</span>)</button>
+          <button id="marketToggleCatsBtn" type="button" class="m3-btn-outlined px-3 py-2 text-xs font-black" data-i18n="catsBtn">📂 الفئات</button>
+          <button id="marketFavsBtn" type="button" class="min-h-[44px] rounded-full border-2 border-[#FFB951] bg-[#FFDCBE] px-3 py-2 text-xs font-black text-[#2C1600]">⭐ المفضّلة (<span id="favCatsCount">0</span>)</button>
+          <button id="marketFiltersToggleBtn" type="button" class="m3-btn-outlined px-3 py-2 text-xs font-black" data-i18n="filtersBtn">🎛️ فلاتر</button>
         </div>
-        <span id="marketResultCount" class="text-[11px] font-extrabold text-emerald-800">الأقرب أولاً</span>
+        <div class="flex items-center justify-between px-1">
+          <span id="marketResultCount" class="text-xs font-black text-[#005C4B]">الأقرب أولاً</span>
+        </div>
       </div>
 
-      <div id="favCatsPanel" class="hidden rounded-3xl border border-amber-300 bg-amber-50/70 p-3.5 space-y-2.5 shadow-sm">
+      <!-- M3 Favorites Tonal Container -->
+      <div id="favCatsPanel" class="hidden rounded-[28px] border-2 border-[#FFB951] bg-[#FFF5EB] p-4 space-y-3 shadow-sm">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-xs font-black text-amber-950">⭐ اختر الفئات التي تتابعها لتظهر إعلاناتها أولاً:</p>
-          <button id="closeFavPanelBtn" type="button" class="rounded-lg bg-white border border-amber-200 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">تم</button>
+          <p class="text-xs sm:text-sm font-black text-[#2C1600]">⭐ اختر الفئات التي تتابعها لتظهر إعلاناتها أولاً:</p>
+          <button id="closeFavPanelBtn" type="button" class="min-h-[36px] rounded-full bg-[#2C1600] px-4 py-1 text-xs font-black text-white">تم</button>
         </div>
-        <div id="favCatsChips" class="flex flex-wrap gap-1.5"></div>
+        <div id="favCatsChips" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <div id="marketFiltersBox" class="hidden rounded-3xl border border-[#DCE4E1] bg-white p-3.5 shadow-sm space-y-2.5">
-        <div class="grid grid-cols-3 gap-2">
+      <!-- M3 Advanced Filters Card -->
+      <div id="marketFiltersBox" class="hidden m3-card p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label for="marketSortSelect" class="block text-[10px] font-extrabold text-slate-600 mb-1">الترتيب</label>
-            <select id="marketSortSelect" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-2 py-1.5 text-xs font-bold outline-none">
+            <label for="marketSortSelect" class="block text-xs font-black text-[#0D1D19] mb-1">الترتيب</label>
+            <select id="marketSortSelect" class="w-full min-h-[44px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3 py-2 text-xs font-black text-[#0D1D19] outline-none focus:border-[#006B58]">
               <option value="nearest">📍 الأقرب أولاً</option>
               <option value="newest">🕒 الأحدث</option>
               <option value="cheapest">💰 الأرخص</option>
             </select>
           </div>
           <div>
-            <label for="filterMinPrice" class="block text-[10px] font-extrabold text-slate-600 mb-1">السعر من (<span class="js-cur-lbl">د.ت</span>)</label>
-            <input id="filterMinPrice" type="number" min="0" step="0.5" placeholder="0" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-2 py-1.5 text-xs font-bold outline-none" dir="ltr" />
+            <label for="filterMinPrice" class="block text-xs font-black text-[#0D1D19] mb-1">السعر من (<span class="js-cur-lbl">د.ت</span>)</label>
+            <input id="filterMinPrice" type="number" min="0" step="0.5" placeholder="0" class="w-full min-h-[44px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3 py-2 text-xs font-black text-[#0D1D19] outline-none focus:border-[#006B58]" dir="ltr" />
           </div>
           <div>
-            <label for="filterMaxPrice" class="block text-[10px] font-extrabold text-slate-600 mb-1">السعر إلى (<span class="js-cur-lbl">د.ت</span>)</label>
-            <input id="filterMaxPrice" type="number" min="0" step="0.5" placeholder="الكل" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-2 py-1.5 text-xs font-bold outline-none" dir="ltr" />
+            <label for="filterMaxPrice" class="block text-xs font-black text-[#0D1D19] mb-1">السعر إلى (<span class="js-cur-lbl">د.ت</span>)</label>
+            <input id="filterMaxPrice" type="number" min="0" step="0.5" placeholder="الكل" class="w-full min-h-[44px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3 py-2 text-xs font-black text-[#0D1D19] outline-none focus:border-[#006B58]" dir="ltr" />
           </div>
         </div>
-        <div class="flex justify-end">
-          <button id="clearMarketFiltersBtn" type="button" class="text-[11px] font-extrabold text-rose-700 hover:underline">مسح الفلاتر</button>
-        </div>
+        <button id="clearMarketFiltersBtn" type="button" class="w-full min-h-[42px] rounded-full border-2 border-rose-300 bg-rose-50 text-xs font-black text-rose-900">مسح الفلاتر</button>
       </div>
 
+      <!-- M3 2-Column High-Contrast Category Grid -->
       <div id="marketCatGridWrap" class="hidden space-y-2">
-        <div id="marketCatBar" class="grid grid-cols-2 gap-2.5"></div>
+        <div id="marketCatBar" class="grid grid-cols-2 gap-3"></div>
       </div>
 
-      <div id="marketActiveCatChip" class="hidden flex items-center justify-between rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-black text-amber-950">
+      <!-- Active Category Filter Banner -->
+      <div id="marketActiveCatChip" class="hidden flex items-center justify-between rounded-full bg-[#C5F4E6] border-2 border-[#006B58] px-4 py-2.5 text-xs sm:text-sm font-black text-[#00201A]">
         <span id="marketActiveCatLbl">الفئة</span>
-        <button id="marketClearCatBtn" type="button" class="rounded-lg bg-white px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 border border-amber-200">← كل العروض</button>
+        <button id="marketClearCatBtn" type="button" class="min-h-[34px] rounded-full bg-[#006B58] px-3.5 py-1 text-xs font-black text-white">← كل العروض</button>
       </div>
 
-      <div id="marketList" class="space-y-3.5"></div>
+      <!-- Market Offers Feed -->
+      <div id="marketList" class="space-y-4"></div>
     </section>
 
     <!-- ==================== TAB 2: MAP (الخريطة) ==================== -->
-    <section id="tab-map" class="tab-panel hidden space-y-3">
-      <div class="rounded-2xl border border-[#E4EAE8] bg-white p-3 shadow-sm">
+    <section id="tab-map" class="tab-panel hidden space-y-3.5">
+      <div class="m3-card p-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-black text-[#132A23]">🗺️ الخريطة التفاعلية</h2>
-          <button type="button" data-map-layer="market" class="inline-flex items-center gap-1 rounded-full border border-[#0D6857] bg-[#0D6857] px-2.5 py-1 text-[11px] font-extrabold text-white transition"><span>🟢</span><span>العروض</span></button>
+          <h2 class="text-sm sm:text-base font-black text-[#0D1D19]">🗺️ الخريطة التفاعلية</h2>
+          <button type="button" data-map-layer="market" class="min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-[#006B58] px-4 py-1.5 text-xs font-black text-white shadow-sm"><span>🟢</span><span>العروض</span></button>
         </div>
       </div>
-      <div class="overflow-hidden rounded-2xl border border-[#DCE4E1] bg-white shadow-sm">
-        <div id="mainMap" style="height: 390px; width: 100%;"></div>
+      <div class="overflow-hidden rounded-[28px] border-2 border-[#BFCAC6] bg-white shadow-sm">
+        <div id="mainMap" style="height: 400px; width: 100%;"></div>
       </div>
-      <div id="mapDetailCard" class="rounded-2xl border border-[#E4EAE8] bg-white p-3.5 shadow-sm">
-        <p class="text-center text-xs font-bold text-slate-500">اضغط على أي علامة على الخريطة لعرض التفاصيل والصورة والتواصل المباشر.</p>
+      <div id="mapDetailCard" class="m3-card p-4">
+        <p class="text-center text-xs sm:text-sm font-extrabold text-[#384944]">اضغط على أي علامة على الخريطة لعرض التفاصيل والصورة والتواصل المباشر.</p>
       </div>
     </section>
 
     <!-- ==================== TAB 3: ACCOUNT (حسابي) ==================== -->
-    <section id="tab-account" class="tab-panel hidden space-y-3.5">
+    <section id="tab-account" class="tab-panel hidden space-y-4">
       <div class="space-y-1 px-1">
-        <h2 class="text-lg font-black text-[#132A23]">👤 فضاء الباعة وأصحاب النصبات والأسواق الأسبوعية</h2>
-        <p class="text-xs font-semibold text-slate-600 leading-relaxed">
+        <h2 class="text-lg font-black text-[#0D1D19]">👤 فضاء الباعة وأصحاب النصبات والأسواق الأسبوعية</h2>
+        <p class="text-xs sm:text-sm font-bold text-[#384944] leading-relaxed">
           التصفح مفتوح للجميع مجاناً • الدخول بحساب <strong>Google</strong> وتأكيد <strong>رقم الهاتف</strong> (مع الرمز الدولي التلقائي حسب موقعك) مخصّص لنشر العروض مجاناً بالكامل.
         </p>
       </div>
 
-      <div id="accountGoogleBox" class="rounded-3xl border border-[#E4EAE8] bg-white p-5 shadow-sm text-center space-y-3.5">
-        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-3xl">🔐</div>
-        <h3 class="text-base font-black text-[#132A23]">دخول سريع بحساب Google</h3>
-        <p class="text-xs font-semibold text-slate-500">بدون كلمة مرور وبدون رمز سري — اضغط أدناه ثم أضف رقم هاتفك لتفعيل حسابك فوراً.</p>
-        <button id="googleSignInBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0D6857] hover:bg-[#094D40] active:scale-[0.99] py-3.5 px-4 text-sm font-black text-white shadow-sm transition">
+      <div id="accountGoogleBox" class="m3-card p-6 text-center space-y-4">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-[#C5F4E6] text-[#00201A] text-3xl">🔐</div>
+        <h3 class="text-base sm:text-lg font-black text-[#0D1D19]">دخول سريع بحساب Google</h3>
+        <p class="text-xs sm:text-sm font-bold text-[#384944]">بدون كلمة مرور وبدون رمز سري — اضغط أدناه ثم أضف رقم هاتفك لتفعيل حسابك فوراً.</p>
+        <button id="googleSignInBtn" type="button" class="m3-btn-filled w-full flex items-center justify-center gap-2.5 px-5 py-3.5 text-sm sm:text-base">
           <span>🇬</span><span>المتابعة باستخدام Google ←</span>
         </button>
       </div>
 
-      <div id="accountPhoneStepBox" class="hidden rounded-3xl border-2 border-amber-300 bg-white p-4 shadow-sm space-y-3">
+      <div id="accountPhoneStepBox" class="hidden m3-card border-[#FFB951] p-5 space-y-3.5">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-black text-[#132A23]">📱 تفعيل رقم الهاتف (الرمز الدولي تلقائي حسب GPS)</h3>
-          <button id="cancelGoogleStepBtn" type="button" class="text-xs font-extrabold text-rose-700 hover:underline">تغيير الحساب</button>
+          <h3 class="text-sm sm:text-base font-black text-[#0D1D19]">📱 تفعيل رقم الهاتف (الرمز الدولي تلقائي حسب GPS)</h3>
+          <button id="cancelGoogleStepBtn" type="button" class="rounded-full bg-rose-100 px-3 py-1.5 text-xs font-black text-rose-900">تغيير الحساب</button>
         </div>
-        <p class="text-xs font-bold text-slate-600">تم الدخول بـ: <span id="googleSignedEmail" class="text-emerald-800" dir="ltr"></span> — يُضبط الرمز الدولي والعملة تلقائياً حسب موقعك الجغرافي.</p>
-        <form id="phoneActivationForm" class="space-y-3">
-          <div class="grid grid-cols-2 gap-2">
+        <p class="text-xs font-extrabold text-[#384944]">تم الدخول بـ: <span id="googleSignedEmail" class="text-[#006B58]" dir="ltr"></span></p>
+        <form id="phoneActivationForm" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label for="accName" class="block text-xs font-extrabold text-slate-700 mb-1">الاسم أو اسم النشاط *</label>
-              <input id="accName" type="text" required placeholder="مثال: أبو محمد / خضار طازجة" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2.5 text-xs sm:text-sm font-bold outline-none focus:border-[#0D6857]" />
+              <label for="accName" class="block text-xs font-black text-[#0D1D19] mb-1">الاسم أو اسم النشاط *</label>
+              <input id="accName" type="text" required placeholder="مثال: أبو محمد / خضار طازجة" class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2.5 text-sm font-bold text-[#0D1D19] outline-none focus:border-[#006B58]" />
             </div>
             <div>
-              <label for="accRole" class="block text-xs font-extrabold text-slate-700 mb-1">صفة البائع</label>
-              <select id="accRole" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2.5 text-xs sm:text-sm font-bold outline-none focus:border-[#0D6857]">
+              <label for="accRole" class="block text-xs font-black text-[#0D1D19] mb-1">صفة البائع</label>
+              <select id="accRole" class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2.5 text-sm font-bold text-[#0D1D19] outline-none focus:border-[#006B58]">
                 <option value="mobile_vendor">🚚 متجول (بائع متنقل)</option>
                 <option value="advertiser">🛒 صاحب نصبة / محل</option>
                 <option value="weekly_stall">🎪 سوق أسبوعي</option>
               </select>
             </div>
           </div>
-          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-2.5 flex items-center justify-between gap-2">
-            <span id="accAutoLocTxt" class="text-xs font-extrabold text-emerald-900">📍 جاري اكتشاف موقعك عبر الخريطة...</span>
-            <button id="accDetectGpsBtn" type="button" class="shrink-0 rounded-xl bg-white border border-emerald-300 px-2.5 py-1 text-[11px] font-black text-[#0D6857]">🎯 تحديث الموقع</button>
+          <div class="rounded-2xl border-2 border-[#8AD8C2] bg-[#C5F4E6]/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span id="accAutoLocTxt" class="text-xs font-black text-[#00201A]">📍 جاري اكتشاف موقعك عبر الخريطة...</span>
+            <button id="accDetectGpsBtn" type="button" class="min-h-[40px] rounded-full bg-[#006B58] px-4 py-1.5 text-xs font-black text-white">🎯 تحديث الموقع</button>
           </div>
           <div>
-            <label for="accPhone" class="block text-xs font-extrabold text-slate-700 mb-1">رقم الهاتف للتواصل (واتساب / اتصال) *</label>
-            <div class="flex items-center gap-1.5" dir="ltr">
-              <span id="accDialBadge" class="shrink-0 rounded-xl border-2 border-[#0D6857] bg-emerald-50 px-3 py-2.5 text-sm font-black text-[#0D6857]">+216</span>
-              <input id="accPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="55192340" class="w-full rounded-xl border-2 border-[#0D6857] bg-[#F8FAF9] px-3 py-2.5 text-sm font-black outline-none" dir="ltr" />
+            <label for="accPhone" class="block text-xs font-black text-[#0D1D19] mb-1">رقم الهاتف للتواصل (واتساب / اتصال) *</label>
+            <div class="flex items-center gap-2" dir="ltr">
+              <span id="accDialBadge" class="shrink-0 min-h-[48px] inline-flex items-center rounded-2xl border-2 border-[#006B58] bg-[#C5F4E6] px-3.5 py-2.5 text-sm font-black text-[#00201A]">+216</span>
+              <input id="accPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="55192340" class="w-full min-h-[48px] rounded-2xl border-2 border-[#006B58] bg-white px-3.5 py-2.5 text-base font-black text-[#0D1D19] outline-none" dir="ltr" />
             </div>
           </div>
           <div id="accPrivacySlot"></div>
-          <button type="submit" class="w-full rounded-2xl bg-[#0D6857] hover:bg-[#094D40] py-3 text-sm font-black text-white shadow-sm transition">تفعيل الحساب مجاناً ←</button>
+          <button type="submit" class="m3-btn-filled w-full py-3.5 text-sm sm:text-base">تفعيل الحساب مجاناً ←</button>
         </form>
       </div>
 
-      <div id="accountDashBox" class="hidden space-y-3">
-        <div class="rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm space-y-3">
+      <div id="accountDashBox" class="hidden space-y-3.5">
+        <div class="m3-card border-[#006B58] p-4 space-y-3.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-xl">👤</div>
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C5F4E6] text-[#00201A] text-2xl">👤</div>
               <div class="min-w-0">
-                <h3 id="dashName" class="text-sm font-black text-[#132A23] truncate">—</h3>
-                <p id="dashMeta" class="text-xs font-bold text-slate-600 truncate">—</p>
-                <p id="dashEmail" class="text-[10px] font-bold text-slate-400 truncate" dir="ltr"></p>
+                <h3 id="dashName" class="text-base font-black text-[#0D1D19] truncate">—</h3>
+                <p id="dashMeta" class="text-xs font-extrabold text-[#384944] truncate">—</p>
+                <p id="dashEmail" class="text-[11px] font-bold text-[#556661] truncate" dir="ltr"></p>
               </div>
             </div>
-            <button id="logoutBtn" type="button" class="shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-700 hover:bg-rose-100 transition">خروج</button>
+            <button id="logoutBtn" type="button" class="shrink-0 min-h-[42px] rounded-full border-2 border-rose-300 bg-rose-50 px-4 py-1.5 text-xs font-black text-rose-900">خروج</button>
           </div>
-          <button id="dashAddOfferBtn" type="button" class="w-full rounded-xl bg-[#0D6857] py-2.5 text-xs font-extrabold text-white hover:bg-[#094D40] transition">+ نشر عرض في السوق</button>
+          <button id="dashAddOfferBtn" type="button" class="m3-btn-filled w-full py-3 text-sm">+ نشر عرض في السوق</button>
         </div>
-        <div class="rounded-2xl border border-[#E4EAE8] bg-white p-4 shadow-sm">
-          <h4 class="text-xs font-black text-[#132A23] mb-2">📌 منشوراتي النشطة</h4>
-          <div id="myPostsList" class="space-y-2 text-xs text-slate-500 font-bold"></div>
-        </div>
-        <button id="switchAccountBtn" type="button" class="w-full rounded-2xl border-2 border-slate-300 bg-white py-3 text-xs font-black text-slate-800 hover:bg-slate-50 transition">🔄 تسجيل الخروج والدخول بحساب Google آخر</button>
-        <button id="openDeleteAccModalBtn" type="button" class="w-full rounded-2xl border border-rose-200 bg-white py-2.5 text-xs font-black text-rose-700 hover:bg-rose-50 transition">🗑️ حذف حسابي وبياناتي نهائياً</button>
-      </div>
 
-      <button type="button" data-open-contact="اقتراح أو استفسار عام" class="w-full rounded-2xl border border-[#DCE4E1] bg-white py-3 text-xs font-black text-[#0D6857] hover:bg-emerald-50 shadow-sm transition">✉️ مراسلة إدارة «وسيطك» (استفسار / تبليغ / طلب حذف)</button>
+        <div class="m3-card p-4 space-y-2.5">
+          <h4 class="text-sm font-black text-[#0D1D19]">📌 منشوراتي النشطة</h4>
+          <div id="myPostsList" class="space-y-2.5 text-xs text-[#384944] font-bold"></div>
+        </div>
+
+        <button id="switchAccountBtn" type="button" class="m3-btn-outlined w-full py-3 text-xs sm:text-sm font-black">🔄 تسجيل الخروج والدخول بحساب Google آخر</button>
+        <button id="openDeleteAccModalBtn" type="button" class="w-full min-h-[46px] rounded-full border-2 border-rose-300 bg-rose-50 py-2.5 text-xs sm:text-sm font-black text-rose-900">🗑️ حذف حسابي وبياناتي نهائياً</button>
+      </div>
     </section>
   </main>
 
-  <!-- Fixed 3-Tab Bottom Navigation -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 border-t border-[#E4EAE8] bg-white/95 backdrop-blur shadow-[0_-4px_18px_rgba(0,0,0,0.06)]">
-    <div class="mx-auto grid max-w-2xl grid-cols-3 px-1 pt-2 pb-2.5 text-center">
-      <button type="button" data-tab="market" class="kb-nav-btn active flex flex-col items-center gap-0.5 text-slate-500">
-        <span class="text-xl leading-none">🧺</span>
-        <span class="text-[11px] font-extrabold" data-i18n="navMarket">وسيطك</span>
+  <!-- Material Design 3 Bottom Navigation Bar with Pill Indicators -->
+  <nav class="m3-nav-bar fixed bottom-0 inset-x-0 z-40 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
+    <div class="mx-auto grid max-w-2xl grid-cols-3 px-2 pt-2 pb-2.5 text-center">
+      <button type="button" data-tab="market" class="kb-nav-btn active flex flex-col items-center justify-center gap-1">
+        <span class="m3-nav-pill text-xl leading-none">🧺</span>
+        <span class="text-xs font-black" data-i18n="navMarket">وسيطك</span>
       </button>
-      <button type="button" data-tab="map" class="kb-nav-btn flex flex-col items-center gap-0.5 text-slate-500">
-        <span class="text-xl leading-none">🗺️</span>
-        <span class="text-[11px] font-extrabold" data-i18n="navMap">الخريطة</span>
+      <button type="button" data-tab="map" class="kb-nav-btn flex flex-col items-center justify-center gap-1">
+        <span class="m3-nav-pill text-xl leading-none">🗺️</span>
+        <span class="text-xs font-black" data-i18n="navMap">الخريطة</span>
       </button>
-      <button type="button" data-tab="account" class="kb-nav-btn flex flex-col items-center gap-0.5 text-slate-500">
-        <span class="text-xl leading-none">👤</span>
-        <span class="text-[11px] font-extrabold" data-i18n="navAccount">حسابي</span>
+      <button type="button" data-tab="account" class="kb-nav-btn flex flex-col items-center justify-center gap-1">
+        <span class="m3-nav-pill text-xl leading-none">👤</span>
+        <span class="text-xs font-black" data-i18n="navAccount">حسابي</span>
       </button>
     </div>
   </nav>
 
-  <!-- MODAL: ADD OFFER -->
-  <div id="offerModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h3 class="text-base font-black text-[#0D6857]">🧺 نشر عرض جديد (يُحذف تلقائياً بعد 24 ساعة)</h3>
-        <button type="button" data-close-modal="offerModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
+  <!-- M3 BOTTOM SHEET: ADD OFFER -->
+  <div id="offerModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="m3-sheet w-full max-w-lg max-h-[92vh] overflow-y-auto bg-white p-5 shadow-2xl space-y-3.5">
+      <div class="mx-auto h-1.5 w-12 rounded-full bg-[#BFCAC6]"></div>
+      <div class="flex items-center justify-between border-b-2 border-[#E9F0ED] pb-3">
+        <h3 class="text-base font-black text-[#006B58]">🧺 نشر عرض جديد (24 ساعة)</h3>
+        <button type="button" data-close-modal="offerModal" class="h-10 w-10 rounded-full bg-[#E9F0ED] text-sm font-black text-[#0D1D19]">✕</button>
       </div>
-      <form id="offerForm" class="space-y-3">
-        <div class="rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 p-3 text-center space-y-2">
+      <form id="offerForm" class="space-y-3.5">
+        <div class="rounded-3xl border-2 border-dashed border-[#006B58] bg-[#C5F4E6]/35 p-4 text-center space-y-2">
           <label for="ofPhotoInput" class="block cursor-pointer">
-            <img id="ofPhotoPreview" src="" alt="معاينة الصورة" class="hidden mx-auto mb-2 max-h-40 rounded-xl object-cover shadow-sm" />
-            <span id="ofPhotoStatus" class="block text-xs font-extrabold text-emerald-900">📸 اضغط لاختيار صورة من المعرض أو الكاميرا (تُضغط تلقائياً &lt; 55 KB)</span>
+            <img id="ofPhotoPreview" src="" alt="معاينة الصورة" class="hidden mx-auto mb-2 max-h-40 rounded-2xl object-cover shadow-sm" />
+            <span id="ofPhotoStatus" class="block text-xs sm:text-sm font-black text-[#00201A]">📸 اضغط لاختيار صورة من المعرض أو الكاميرا</span>
           </label>
           <input id="ofPhotoInput" type="file" accept="image/*" class="hidden" />
         </div>
         <div>
-          <label for="ofTitle" class="block text-xs font-extrabold text-slate-700 mb-1">عنوان العرض</label>
-          <input id="ofTitle" type="text" required minlength="3" placeholder="مثال: طماطم وفلفل طازج أو سردينة" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" />
+          <label for="ofTitle" class="block text-xs font-black text-[#0D1D19] mb-1">عنوان العرض</label>
+          <input id="ofTitle" type="text" required minlength="3" placeholder="مثال: طماطم وفلفل طازج أو سردينة" class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2 text-sm font-bold text-[#0D1D19] outline-none focus:border-[#006B58]" />
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label for="ofCat" class="block text-xs font-extrabold text-slate-700 mb-1">الفئة</label>
-            <select id="ofCat" required class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]"></select>
+            <label for="ofCat" class="block text-xs font-black text-[#0D1D19] mb-1">الفئة</label>
+            <select id="ofCat" required class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2 text-sm font-bold text-[#0D1D19] outline-none focus:border-[#006B58]"></select>
           </div>
           <div>
-            <label for="ofPrice" class="block text-xs font-extrabold text-slate-700 mb-1">السعر (<span id="ofCurrencyLbl">د.ت</span>)</label>
-            <input id="ofPrice" type="number" min="0.001" step="0.001" required placeholder="5.250" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" dir="ltr" />
+            <label for="ofPrice" class="block text-xs font-black text-[#0D1D19] mb-1">السعر (<span id="ofCurrencyLbl">د.ت</span>)</label>
+            <input id="ofPrice" type="number" min="0.001" step="0.001" required placeholder="5.250" class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2 text-sm font-black text-[#0D1D19] outline-none focus:border-[#006B58]" dir="ltr" />
           </div>
         </div>
         <div>
-          <label for="ofDurationHours" class="block text-xs font-extrabold text-slate-700 mb-1">⏱️ مدة العرض (يُحذف تلقائياً عند الانتهاء)</label>
-          <select id="ofDurationHours" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]">
+          <label for="ofDurationHours" class="block text-xs font-black text-[#0D1D19] mb-1">⏱️ مدة العرض</label>
+          <select id="ofDurationHours" class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2 text-sm font-bold text-[#0D1D19] outline-none focus:border-[#006B58]">
             <option value="24">🕒 24 ساعة (المدة القياسية)</option>
             <option value="12">⚡ 12 ساعة (عرض يومي سريع)</option>
             <option value="6">⚡ 6 ساعات (بائع متجول / نصبة)</option>
@@ -290,135 +302,140 @@
           </select>
         </div>
         <div>
-          <label for="ofDesc" class="block text-xs font-extrabold text-slate-700 mb-1">وصف المنتوج / المواصفات ومكان النصبة</label>
-          <textarea id="ofDesc" rows="2" required placeholder="اشرح المنتوج والأسعار ومكان التواجد..." class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]"></textarea>
+          <label for="ofDesc" class="block text-xs font-black text-[#0D1D19] mb-1">وصف المنتوج ومكان النصبة</label>
+          <textarea id="ofDesc" rows="2" required placeholder="اشرح المنتوج والأسعار ومكان التواجد..." class="w-full rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2.5 text-sm font-bold text-[#0D1D19] outline-none focus:border-[#006B58]"></textarea>
         </div>
         <div>
-          <label for="ofPhone" class="block text-xs font-extrabold text-slate-700 mb-1">رقم الهاتف للتواصل</label>
-          <div class="flex items-center gap-1.5" dir="ltr">
-            <span id="ofDialBadge" class="shrink-0 rounded-xl border border-[#DCE4E1] bg-emerald-50 px-2.5 py-2 text-xs font-black text-[#0D6857]">+216</span>
-            <input id="ofPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="55192340" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" dir="ltr" />
+          <label for="ofPhone" class="block text-xs font-black text-[#0D1D19] mb-1">رقم الهاتف للتواصل</label>
+          <div class="flex items-center gap-2" dir="ltr">
+            <span id="ofDialBadge" class="shrink-0 min-h-[48px] inline-flex items-center rounded-2xl border-2 border-[#006B58] bg-[#C5F4E6] px-3.5 py-2 text-xs font-black text-[#00201A]">+216</span>
+            <input id="ofPhone" type="tel" inputmode="tel" maxlength="20" required placeholder="55192340" class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2 text-sm font-black text-[#0D1D19] outline-none focus:border-[#006B58]" dir="ltr" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2 items-end">
+        <div class="space-y-2">
           <div>
-            <label for="ofSeller" class="block text-xs font-extrabold text-slate-700 mb-1">اسم البائع / المكان</label>
-            <input id="ofSeller" type="text" required placeholder="أبو محمد — السوق الأسبوعي" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none focus:border-[#0D6857]" />
+            <label for="ofSeller" class="block text-xs font-black text-[#0D1D19] mb-1">اسم البائع / المكان</label>
+            <input id="ofSeller" type="text" required placeholder="أبو محمد — السوق الأسبوعي" class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2 text-sm font-bold text-[#0D1D19] outline-none focus:border-[#006B58]" />
           </div>
-          <button id="ofGpsBtn" type="button" class="rounded-xl border border-emerald-300 bg-emerald-50 py-2 px-2.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100">📍 موقعي الدقيق</button>
+          <button id="ofGpsBtn" type="button" class="m3-btn-tonal w-full py-2.5 text-xs sm:text-sm">📍 التقاط موقعي الدقيق الآن (GPS)</button>
         </div>
-        <p id="ofGpsStatus" class="text-[10px] font-bold text-slate-500"></p>
+        <p id="ofGpsStatus" class="text-xs font-extrabold text-[#006B58]"></p>
         <div id="offerPrivacySlot"></div>
-        <button id="ofSubmitBtn" type="submit" class="w-full rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 text-sm font-black text-white">نشر العرض الآن</button>
+        <button id="ofSubmitBtn" type="submit" class="m3-btn-filled w-full py-3.5 text-sm sm:text-base">نشر العرض الآن</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: QUICK PRICE EDIT -->
-  <div id="quickPriceModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white p-4 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <h3 class="text-sm font-black text-[#0D6857]">🏷️ تعديل السعر السريع</h3>
-        <button type="button" data-close-modal="quickPriceModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
+  <!-- M3 BOTTOM SHEET: QUICK PRICE EDIT -->
+  <div id="quickPriceModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="m3-sheet w-full max-w-md bg-white p-5 shadow-2xl space-y-3.5">
+      <div class="mx-auto h-1.5 w-12 rounded-full bg-[#BFCAC6]"></div>
+      <div class="flex items-center justify-between border-b-2 border-[#E9F0ED] pb-2.5">
+        <h3 class="text-base font-black text-[#006B58]">🏷️ تعديل السعر السريع</h3>
+        <button type="button" data-close-modal="quickPriceModal" class="h-10 w-10 rounded-full bg-[#E9F0ED] text-sm font-black text-[#0D1D19]">✕</button>
       </div>
-      <p id="quickPriceTitle" class="text-xs font-bold text-slate-700 truncate"></p>
-      <p id="quickCurrentPrice" class="text-xs font-extrabold text-amber-800"></p>
-      <form id="quickPriceForm" class="space-y-3">
+      <p id="quickPriceTitle" class="text-sm font-black text-[#0D1D19] truncate"></p>
+      <p id="quickCurrentPrice" class="text-xs font-extrabold text-[#8A5100]"></p>
+      <form id="quickPriceForm" class="space-y-3.5">
         <div>
-          <label for="quickNewPrice" class="block text-xs font-extrabold text-slate-700 mb-1">السعر الجديد (<span class="js-cur-lbl">د.ت</span>) — إذا نزل السعر تظهر شارة «تخفيض الآن 🔥»</label>
-          <input id="quickNewPrice" type="number" min="0.001" step="0.001" required class="w-full rounded-xl border-2 border-[#0D6857] bg-[#F8FAF9] px-3 py-2.5 text-sm font-black outline-none" dir="ltr" />
+          <label for="quickNewPrice" class="block text-xs font-black text-[#0D1D19] mb-1">السعر الجديد (<span class="js-cur-lbl">د.ت</span>) — عند التخفيض تظهر شارة «تخفيض الآن 🔥»</label>
+          <input id="quickNewPrice" type="number" min="0.001" step="0.001" required class="w-full min-h-[48px] rounded-2xl border-2 border-[#006B58] bg-[#F4F8F6] px-3.5 py-2.5 text-base font-black text-[#0D1D19] outline-none" dir="ltr" />
         </div>
-        <button type="submit" class="w-full rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 text-xs font-black text-white">حفظ السعر الجديد</button>
+        <button type="submit" class="m3-btn-filled w-full py-3 text-sm">حفظ السعر الجديد</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: SHARE OFFER -->
-  <div id="shareModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white p-4 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <h3 class="text-sm font-black text-[#132A23]">📤 مشاركة الإعلان</h3>
-        <button type="button" data-close-modal="shareModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
+  <!-- M3 BOTTOM SHEET: SHARE OFFER -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="m3-sheet w-full max-w-md bg-white p-5 shadow-2xl space-y-3.5">
+      <div class="mx-auto h-1.5 w-12 rounded-full bg-[#BFCAC6]"></div>
+      <div class="flex items-center justify-between border-b-2 border-[#E9F0ED] pb-2.5">
+        <h3 class="text-base font-black text-[#0D1D19]">📤 مشاركة الإعلان</h3>
+        <button type="button" data-close-modal="shareModal" class="h-10 w-10 rounded-full bg-[#E9F0ED] text-sm font-black text-[#0D1D19]">✕</button>
       </div>
-      <p id="shareOfferTitle" class="text-xs font-bold text-slate-600 truncate"></p>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="shareFbBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#1877F2] hover:bg-blue-700 py-3 text-xs font-black text-white shadow-sm transition"><span>📘</span><span>فيسبوك</span></button>
-        <button id="shareMsgBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#0084FF] hover:bg-sky-600 py-3 text-xs font-black text-white shadow-sm transition"><span>✉️</span><span>ماسنجر</span></button>
-        <button id="shareWaBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl bg-[#25D366] hover:bg-emerald-600 py-3 text-xs font-black text-white shadow-sm transition"><span>💬</span><span>واتساب</span></button>
-        <button id="shareCopyBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-2xl border border-[#DCE4E1] bg-[#F8FAF9] hover:bg-slate-100 py-3 text-xs font-black text-[#132A23] transition"><span>📋</span><span>نسخ النص والرابط</span></button>
-        <button id="shareNativeBtn" type="button" class="col-span-2 flex items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 py-3 text-xs font-black text-emerald-900 transition"><span>📤</span><span>تطبيقات أخرى</span></button>
+      <p id="shareOfferTitle" class="text-xs sm:text-sm font-extrabold text-[#384944] truncate"></p>
+      <div class="space-y-2.5">
+        <button id="shareWaBtn" type="button" class="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-full bg-[#128C7E] hover:bg-[#0E7267] py-3 text-sm font-black text-white shadow-sm"><span>💬</span><span>مشاركة عبر واتساب</span></button>
+        <button id="shareFbBtn" type="button" class="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-full bg-[#1877F2] hover:bg-blue-700 py-3 text-sm font-black text-white shadow-sm"><span>📘</span><span>مشاركة على فيسبوك</span></button>
+        <button id="shareCopyBtn" type="button" class="m3-btn-outlined w-full flex items-center justify-center gap-2 py-3 text-sm font-black"><span>📋</span><span>نسخ النص والرابط</span></button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: REPORT -->
-  <div id="reportModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white p-4 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <h3 class="text-sm font-black text-rose-800">🚩 إبلاغ عن إعلان</h3>
-        <button type="button" data-close-modal="reportModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
+  <!-- M3 BOTTOM SHEET: REPORT -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="m3-sheet w-full max-w-md bg-white p-5 shadow-2xl space-y-3.5">
+      <div class="mx-auto h-1.5 w-12 rounded-full bg-[#BFCAC6]"></div>
+      <div class="flex items-center justify-between border-b-2 border-[#E9F0ED] pb-2.5">
+        <h3 class="text-base font-black text-rose-900">🚩 إبلاغ عن إعلان</h3>
+        <button type="button" data-close-modal="reportModal" class="h-10 w-10 rounded-full bg-[#E9F0ED] text-sm font-black text-[#0D1D19]">✕</button>
       </div>
-      <p id="reportTargetTitle" class="text-xs font-bold text-slate-600 truncate"></p>
-      <form id="reportForm" class="space-y-3">
-        <label for="reportReason" class="block text-xs font-extrabold text-slate-700">سبب الإبلاغ</label>
-        <select id="reportReason" class="w-full rounded-xl border border-[#DCE4E1] bg-[#F8FAF9] px-3 py-2 text-xs font-bold outline-none">
+      <p id="reportTargetTitle" class="text-xs font-extrabold text-[#384944] truncate"></p>
+      <form id="reportForm" class="space-y-3.5">
+        <label for="reportReason" class="block text-xs font-black text-[#0D1D19]">سبب الإبلاغ</label>
+        <select id="reportReason" class="w-full min-h-[48px] rounded-2xl border-2 border-[#BFCAC6] bg-[#F4F8F6] px-3.5 py-2 text-sm font-bold text-[#0D1D19] outline-none">
           <option value="رقم هاتف خاطئ أو لا يجيب">رقم هاتف خاطئ أو لا يجيب</option>
           <option value="السلعة مباعة أو غير متوفرة">السلعة مباعة أو غير متوفرة</option>
           <option value="سعر غير حقيقي أو إعلان مضلل">سعر غير حقيقي أو إعلان مضلل</option>
           <option value="سلعة مشبوهة أو غير قانونية">سلعة مشبوهة أو غير قانونية</option>
           <option value="محتوى مخالف أو غير ملائم للفئة">محتوى مخالف أو غير ملائم للفئة</option>
         </select>
-        <button type="submit" class="w-full rounded-xl bg-rose-600 hover:bg-rose-700 py-2.5 text-xs font-black text-white">إرسال البلاغ</button>
+        <button type="submit" class="w-full min-h-[48px] rounded-full bg-rose-700 hover:bg-rose-800 py-3 text-sm font-black text-white">إرسال البلاغ</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: DELETE ACCOUNT -->
-  <div id="deleteAccountModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl space-y-3 text-center">
+  <!-- M3 BOTTOM SHEET: DELETE ACCOUNT -->
+  <div id="deleteAccountModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="m3-sheet w-full max-w-md bg-white p-5 shadow-2xl space-y-3.5 text-center">
+      <div class="mx-auto h-1.5 w-12 rounded-full bg-[#BFCAC6]"></div>
       <div class="text-3xl">⚠️</div>
-      <h3 class="text-base font-black text-rose-800">حذف الحساب والبيانات نهائياً</h3>
-      <p class="text-xs font-semibold text-slate-600">سيتم حذف ملف حسابك وجميع عروضك المسجلة على «وسيطك» بشكل نهائي.</p>
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button type="button" data-close-modal="deleteAccountModal" class="rounded-xl bg-slate-100 py-2.5 text-xs font-black text-slate-700">إلغاء</button>
-        <button id="confirmDeleteAccBtn" type="button" class="rounded-xl bg-rose-600 py-2.5 text-xs font-black text-white">نعم، احذف نهائياً</button>
+      <h3 class="text-base font-black text-rose-900">حذف الحساب والبيانات نهائياً</h3>
+      <p class="text-xs sm:text-sm font-bold text-[#384944]">سيتم حذف ملف حسابك وجميع عروضك المسجلة على «وسيطك» بشكل نهائي.</p>
+      <div class="space-y-2 pt-1">
+        <button id="confirmDeleteAccBtn" type="button" class="w-full min-h-[48px] rounded-full bg-rose-700 py-3 text-sm font-black text-white">نعم، احذف نهائياً</button>
+        <button type="button" data-close-modal="deleteAccountModal" class="m3-btn-outlined w-full py-2.5 text-sm font-black">إلغاء</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: TERMS -->
-  <div id="termsModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h3 class="text-base font-black text-[#132A23]">⚖️ شروط الاستخدام وإخلاء المسؤولية</h3>
-        <button type="button" data-close-modal="termsModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
+  <!-- M3 BOTTOM SHEET: TERMS -->
+  <div id="termsModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="m3-sheet w-full max-w-lg max-h-[88vh] overflow-y-auto bg-white p-5 shadow-2xl space-y-3.5">
+      <div class="mx-auto h-1.5 w-12 rounded-full bg-[#BFCAC6]"></div>
+      <div class="flex items-center justify-between border-b-2 border-[#E9F0ED] pb-2.5">
+        <h3 class="text-base font-black text-[#0D1D19]">⚖️ شروط الاستخدام وإخلاء المسؤولية</h3>
+        <button type="button" data-close-modal="termsModal" class="h-10 w-10 rounded-full bg-[#E9F0ED] text-sm font-black text-[#0D1D19]">✕</button>
       </div>
-      <div class="space-y-2.5 text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
+      <div class="space-y-2.5 text-xs sm:text-sm font-bold text-[#384944] leading-relaxed">
         <p><strong>1. طبيعة المنصة:</strong> «وسيطك» مبادرة مجانية تقتصر على دور الوسيط التقني للربط بين الباعة المتجولين وأصحاب النصبات والأسواق والمشترين القريبين عبر الإحداثيات.</p>
         <p><strong>2. شرعية المعروضات:</strong> يتحمل الناشر وحده كامل المسؤولية عن معروضاته، ولا تتحمل المنصة مسؤولية أي سلعة مخالفة للقوانين المعمول بها.</p>
         <p><strong>3. صلاحية الإعلانات:</strong> تُحذف الإعلانات تلقائياً بعد انتهاء مدتها (حتى 24 ساعة)، ويمكن إغلاقها فوراً بزر «تم البيع».</p>
       </div>
-      <button type="button" data-close-modal="termsModal" class="w-full rounded-xl bg-[#0D6857] py-2.5 text-sm font-black text-white">فهمت وموافق</button>
+      <button type="button" data-close-modal="termsModal" class="m3-btn-filled w-full py-3 text-sm">فهمت وموافق</button>
     </div>
   </div>
 
-  <!-- MODAL: INSTALL APP -->
-  <div id="installAppModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl space-y-3.5">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h3 class="text-base font-black text-[#0D6857]">📲 تنزيل وتثبيت تطبيق «وسيطك»</h3>
-        <button type="button" data-close-modal="installAppModal" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-600">✕</button>
+  <!-- M3 BOTTOM SHEET: INSTALL APP -->
+  <div id="installAppModal" class="hidden fixed inset-0 z-50 kb-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="m3-sheet w-full max-w-md bg-white p-5 shadow-2xl space-y-3.5">
+      <div class="mx-auto h-1.5 w-12 rounded-full bg-[#BFCAC6]"></div>
+      <div class="flex items-center justify-between border-b-2 border-[#E9F0ED] pb-2.5">
+        <h3 class="text-base font-black text-[#006B58]">📲 تنزيل وتثبيت تطبيق «وسيطك»</h3>
+        <button type="button" data-close-modal="installAppModal" class="h-10 w-10 rounded-full bg-[#E9F0ED] text-sm font-black text-[#0D1D19]">✕</button>
       </div>
-      <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2">
-        <h4 class="text-xs sm:text-sm font-black text-[#132A23]">⚡ تثبيت فوري كتطبيق خفيف (PWA)</h4>
-        <p class="text-xs font-semibold text-slate-700 leading-relaxed">يعمل مباشرة على الشاشة الرئيسية لهاتفك بأقل حجم وبدون متجر.</p>
-        <button id="pwaInstallNowBtn" type="button" class="w-full rounded-xl bg-[#0D6857] hover:bg-[#094D40] py-2.5 text-xs font-black text-white shadow-sm transition">📲 تثبيت التطبيق على الشاشة الرئيسية الآن</button>
-        <button id="copyAppLinkBtn" type="button" class="w-full rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 py-2 text-xs font-extrabold text-[#0D6857] transition">📋 نسخ رابط التطبيق لفتحه في المتصفح</button>
+      <div class="rounded-3xl border-2 border-[#8AD8C2] bg-[#C5F4E6]/45 p-4 space-y-3">
+        <h4 class="text-sm font-black text-[#00201A]">⚡ تثبيت فوري كتطبيق أندرويد خفيف (PWA)</h4>
+        <p class="text-xs sm:text-sm font-bold text-[#384944] leading-relaxed">يعمل مباشرة على الشاشة الرئيسية لهاتفك بأقل حجم وبدون متجر.</p>
+        <button id="pwaInstallNowBtn" type="button" class="m3-btn-filled w-full py-3 text-xs sm:text-sm">📲 تثبيت التطبيق على الشاشة الرئيسية الآن</button>
+        <button id="copyAppLinkBtn" type="button" class="m3-btn-outlined w-full py-2.5 text-xs sm:text-sm font-black">📋 نسخ رابط التطبيق لفتحه في المتصفح</button>
       </div>
     </div>
   </div>
 
-  <div id="kbToast" class="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-[60] hidden rounded-2xl bg-[#132A23]/95 px-4 py-2.5 text-xs font-extrabold text-white shadow-xl"></div>
+  <!-- M3 Snackbar Toast -->
+  <div id="kbToast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] hidden w-[92%] max-w-md rounded-2xl bg-[#0D1D19] border-2 border-[#A6EDD8] px-4 py-3 text-center text-xs sm:text-sm font-black text-white shadow-2xl"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

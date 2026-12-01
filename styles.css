@@ -1,14 +1,21 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap');
-
+/* وسيطك — تصميم Material Design 3 الحديث عالي التباين (styles.css) */
 :root {
-  --kb-green: #0E5A3E;
-  --kb-green-dark: #0A422D;
-  --kb-green-soft: #EAF5F0;
-  --kb-bg: #F6F4EE;
-  --kb-card: #FFFFFF;
-  --kb-ink: #14281E;
-  --kb-muted: #52675C;
-  --kb-border: #E2DDD0;
+  --m3-primary: #006B58;
+  --m3-on-primary: #FFFFFF;
+  --m3-primary-container: #C5F4E6;
+  --m3-on-primary-container: #00201A;
+  --m3-secondary-container: #DCE8E3;
+  --m3-on-secondary-container: #0B1F1B;
+  --m3-tertiary: #8A5100;
+  --m3-tertiary-container: #FFDCBE;
+  --m3-on-tertiary-container: #2C1600;
+  --m3-surface: #F4F8F6;
+  --m3-surface-container: #FFFFFF;
+  --m3-surface-container-high: #E9F0ED;
+  --m3-on-surface: #0D1D19;
+  --m3-on-surface-variant: #384944;
+  --m3-outline: #6F7F7A;
+  --m3-outline-variant: #BFCAC6;
 }
 
 * {
@@ -16,82 +23,142 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
-  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-  background: var(--kb-bg);
-  color: var(--kb-ink);
+html, body {
   margin: 0;
-  padding-bottom: 86px;
+  padding: 0;
+  background-color: var(--m3-surface);
+  color: var(--m3-on-surface);
+  font-family: "Roboto", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-.kb-header {
-  background: linear-gradient(135deg, #0E5A3E 0%, #15734F 100%);
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.kb-pill {
-  transition: all 0.16s ease;
-  white-space: nowrap;
-}
-
-.kb-pill.active {
-  background: var(--kb-green);
+/* M3 Top App Bar */
+.m3-top-bar {
+  background: linear-gradient(160deg, #005C4B 0%, #004235 100%);
   color: #FFFFFF;
-  border-color: var(--kb-green);
-  box-shadow: 0 3px 10px rgba(14, 90, 62, 0.22);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+}
+
+/* M3 Wide High-Contrast Buttons (48dp+ touch targets) */
+.m3-btn-filled {
+  min-height: 48px;
+  border-radius: 9999px;
+  background-color: var(--m3-primary);
+  color: var(--m3-on-primary);
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0, 66, 53, 0.24);
+  transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.m3-btn-filled:hover {
+  background-color: #005445;
+}
+.m3-btn-filled:active {
+  transform: scale(0.98);
+}
+
+.m3-btn-tonal {
+  min-height: 46px;
+  border-radius: 9999px;
+  background-color: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
+  border: 1.5px solid #8AD8C2;
+  font-weight: 900;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.m3-btn-tonal:active {
+  transform: scale(0.98);
+}
+
+.m3-btn-outlined {
+  min-height: 44px;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  color: var(--m3-on-surface);
+  border: 2px solid var(--m3-outline-variant);
+  font-weight: 800;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+.m3-btn-outlined:active {
+  transform: scale(0.98);
+}
+
+/* M3 Elevated High-Contrast Card */
+.m3-card {
+  background-color: var(--m3-surface-container);
+  border: 2px solid var(--m3-outline-variant);
+  border-radius: 28px;
+  box-shadow: 0 2px 8px rgba(13, 29, 25, 0.06);
+}
+
+/* M3 Bottom Navigation Bar with Active Pill Indicator */
+.m3-nav-bar {
+  background-color: #EDF3F0;
+  border-top: 2px solid var(--m3-outline-variant);
 }
 
 .kb-nav-btn {
-  transition: color 0.15s ease, transform 0.15s ease;
+  min-height: 56px;
+  color: #384944;
+  transition: color 0.15s ease;
+}
+
+.kb-nav-btn .m3-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 32px;
+  border-radius: 9999px;
+  transition: background-color 0.18s ease, transform 0.12s ease;
 }
 
 .kb-nav-btn.active {
-  color: var(--kb-green);
-  font-weight: 800;
+  color: #00201A;
 }
 
-.kb-nav-btn.active .kb-nav-dot {
-  opacity: 1;
-  transform: scale(1);
+.kb-nav-btn.active .m3-nav-pill {
+  background-color: #A6EDD8;
+  box-shadow: inset 0 0 0 1.5px #006B58;
 }
 
-.kb-nav-dot {
-  width: 22px;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--kb-green);
-  opacity: 0;
-  transform: scale(0.4);
-  transition: all 0.18s ease;
+.kb-nav-btn:active .m3-nav-pill {
+  transform: scale(0.94);
 }
 
+/* M3 Modal Bottom Sheet */
+.kb-modal-backdrop {
+  background-color: rgba(8, 22, 18, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.m3-sheet {
+  border-radius: 28px 28px 0 0;
+  border-top: 2px solid var(--m3-outline-variant);
+}
+@media (min-width: 640px) {
+  .m3-sheet {
+    border-radius: 28px;
+    border: 2px solid var(--m3-outline-variant);
+  }
+}
+
+.kb-cat-tile {
+  min-height: 112px;
+  border-radius: 24px;
+  transition: transform 0.14s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.kb-cat-tile:active {
+  transform: scale(0.97);
+}
+
+/* Leaflet map layering */
 .leaflet-container {
-  font-family: 'Cairo', system-ui, sans-serif;
+  font-family: inherit;
   z-index: 10;
 }
-
-.kb-pin {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 2.5px solid #FFFFFF;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-  font-size: 16px;
-}
-
-.kb-modal-backdrop {
-  background: rgba(10, 30, 20, 0.56);
-  backdrop-filter: blur(3px);
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 15;
 }

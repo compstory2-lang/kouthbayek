@@ -1,9 +1,10 @@
-// وسيطك — Service Worker v1.6.5 (ملفات مقسّمة معزولة لتسهيل الصيانة وإصلاح الأخطاء)
-const CACHE_NAME = 'waseetak-v1.6.5';
+// وسيطك — Service Worker v1.6.7 (تصميم Material Design 3 عالي التباين)
+const CACHE_NAME = 'waseetak-v1.6.7';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './privacy.html',
   './config.js',
   './data.js',
   './geo.js',
