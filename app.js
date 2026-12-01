@@ -930,6 +930,7 @@
   }
 
   function renderMapNow(focusTarget) {
+    if (!M || typeof M.renderMain !== 'function') return;
     M.renderMain({
       refPoint: getReferencePoint(),
       radius: state.radius,
@@ -973,7 +974,9 @@
     if (id === 'craftModal' && !requireActiveAccount('⚠️ لإضافة مهنتك، فعّل حسابك عبر Google ورقم الهاتف التونسي أولاً.')) return;
     if (id === 'emergencyModal' && !requireActiveAccount('⚠️ لنشر طلب صيانة عاجلة، فعّل حسابك عبر Google ورقم الهاتف التونسي أولاً.')) return;
 
-    $(id).classList.remove('hidden');
+    const modalEl = $(id);
+    if (!modalEl) return;
+    modalEl.classList.remove('hidden');
     if (id === 'emergencyModal') {
       if (P) P.clearConsentError('emPrivacyCheck');
       if ($('emGov')) $('emGov').value = state.gov;
@@ -990,7 +993,7 @@
         state.emLocationConfirmed = false;
       }
       updateEmDistancePreview();
-      M.ensurePicker(state.pickerCoords, (pt) => {
+      if (M && typeof M.ensurePicker === 'function') M.ensurePicker(state.pickerCoords, (pt) => {
         state.pickerCoords = pt;
         state.emLocationConfirmed = true;
         updateEmDistancePreview();
@@ -1041,7 +1044,7 @@
     }
   }
 
-  function closeModal(id) { $(id).classList.add('hidden'); if (id === 'craftModal') state.editingCraftId = null; }
+  function closeModal(id) { const el = $(id); if (el) el.classList.add('hidden'); if (id === 'craftModal') state.editingCraftId = null; }
 
   function updateMapLayerButtons() {
     const styles = {
@@ -1627,7 +1630,7 @@
     const g = D.getGovObj(e.target.value);
     state.pickerCoords = { lat: g.lat, lng: g.lng };
     state.emLocationConfirmed = false;
-    M.movePicker(g.lat, g.lng, 12);
+    if (M && typeof M.movePicker === 'function') M.movePicker(g.lat, g.lng, 12);
     updateEmDistancePreview();
   });
 
@@ -1639,7 +1642,7 @@
         const { latitude, longitude } = pos.coords;
         state.pickerCoords = { lat: latitude, lng: longitude };
         state.emLocationConfirmed = true;
-        M.movePicker(latitude, longitude, 15);
+        if (M && typeof M.movePicker === 'function') M.movePicker(latitude, longitude, 15);
         updateEmDistancePreview();
         showToast('📍 تم تأكيد موقع البلاغ عبر GPS');
       },
