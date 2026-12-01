@@ -211,9 +211,10 @@
     const ref = getReferencePoint();
     const km = D.haversineKm(ref.lat, ref.lng, state.pickerCoords.lat, state.pickerCoords.lng);
     const distTxt = km < 1 ? 'أقل من 1 كم' : `${km.toFixed(1)} كم`;
-    $('emDistPreview').textContent = `📏 المسافة: ${distTxt}`;
-    $('emCoordsTxt').textContent = `${state.pickerCoords.lat.toFixed(4)}, ${state.pickerCoords.lng.toFixed(4)}`;
+    if ($('emDistPreview')) $('emDistPreview').textContent = `📏 المسافة: ${distTxt}`;
+    if ($('emCoordsTxt')) $('emCoordsTxt').textContent = `${state.pickerCoords.lat.toFixed(4)}, ${state.pickerCoords.lng.toFixed(4)}`;
     const badge = $('emLocBadge');
+    if (!badge) return;
     if (state.emLocationConfirmed) {
       badge.textContent = '✓ تم تأكيد موقع البلاغ بنجاح';
       badge.className = 'text-emerald-700 font-black';
@@ -552,6 +553,7 @@
 
   function renderCraftPriceGuide() {
     const box = $('craftPriceGuideBox');
+    if (!box) return;
     const items = state.craftCat !== 'all' ? (C.CRAFT_PRICE_GUIDE[state.craftCat] || []) : [];
     if (!items.length) {
       box.classList.add('hidden');
@@ -584,6 +586,7 @@
     if ($('craftResultCount')) $('craftResultCount').textContent = `${list.length} حرفي • الأقرب أولاً`;
 
     const box = $('craftList');
+    if (!box) return;
     if (!list.length) {
       box.innerHTML = `
         <div class="rounded-3xl border border-dashed border-[#CFD9D5] bg-white p-6 text-center space-y-2">
@@ -654,9 +657,10 @@
     // 1) بلاغاتي الطارئة النشطة (تأكيد التنفيذ + زر إعادة فتح لحرفي آخر عند عدم الاتفاق على السعر)
     const myOwned = myUid ? state.emergencies.filter((e) => e.userId === myUid && (e.status === 'open' || e.status === 'claimed')) : [];
     const ownedBox = $('myOwnedEmergBox');
+    if (!ownedBox) return;
     if (myOwned.length) {
       ownedBox.classList.remove('hidden');
-      $('myOwnedEmergList').innerHTML = myOwned.map((e) => {
+      if ($('myOwnedEmergList')) $('myOwnedEmergList').innerHTML = myOwned.map((e) => {
         const isClaimed = e.status === 'claimed';
         const stTxt = isClaimed
           ? (e.craftsmanStatus === 'completed' ? '✅ الحرفي حدّد أنه تم التنفيذ — يرجى التأكيد' : '🛠️ تم استلام البلاغ — إن لم تتفقا على السعر يمكنك إعادة فتحه')
@@ -683,9 +687,10 @@
     // 2) البلاغات التي استلمها الحرفي
     const myClaimed = myUid ? state.emergencies.filter((e) => e.status === 'claimed' && e.claimedBy === myUid) : [];
     const claimedWrap = $('myClaimedBox');
+    if (!claimedWrap) return;
     if (myClaimed.length) {
       claimedWrap.classList.remove('hidden');
-      $('myClaimedList').innerHTML = myClaimed.map((e) => {
+      if ($('myClaimedList')) $('myClaimedList').innerHTML = myClaimed.map((e) => {
         const ph = D.cleanPhone(e.phone);
         const dist = getDistBadge(e);
         const lat = Number(e.lat), lng = Number(e.lng);
@@ -721,6 +726,7 @@
 
     // 3) البلاغات المفتوحة
     const box = $('emergencyList');
+    if (!box) return;
     if (!list.length) {
       box.innerHTML = `
         <div class="rounded-3xl border border-[#E4EAE8] bg-white p-6 text-center space-y-2 shadow-sm">
@@ -893,10 +899,10 @@
     if (id === 'emergencyModal') {
       if (P) P.clearConsentError('emPrivacyCheck');
       if ($('emGov')) $('emGov').value = state.gov;
-      $('emPhone').value = (state.account && state.account.phone) || '';
+      if ($('emPhone')) if ($('emPhone')) $('emPhone').value = (state.account && state.account.phone) || '';
       state.pendingEmPhoto = null;
-      $('emPhotoPreview').classList.add('hidden');
-      $('emPhotoStatus').textContent = '📸 إضافة صورة للعطب (اختياري — كاميرا أو معرض، تُضغط تلقائياً)';
+      if ($('emPhotoPreview')) $('emPhotoPreview').classList.add('hidden');
+      if ($('emPhotoStatus')) if ($('emPhotoStatus')) $('emPhotoStatus').textContent = '📸 إضافة صورة للعطب (اختياري — كاميرا أو معرض، تُضغط تلقائياً)';
       const g = D.getGovObj(state.gov);
       if (state.userCoords) {
         state.pickerCoords = { ...state.userCoords };
@@ -1116,16 +1122,16 @@
   if ($('emPhotoInput')) $('emPhotoInput').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    $('emPhotoStatus').textContent = '⏳ جاري ضغط صورة العطب...';
+    if ($('emPhotoStatus')) $('emPhotoStatus').textContent = '⏳ جاري ضغط صورة العطب...';
     try {
       const res = await D.compressImageFile(file, 680, 55000);
       state.pendingEmPhoto = res;
       $('emPhotoPreview').src = res.dataUrl;
       $('emPhotoPreview').classList.remove('hidden');
-      $('emPhotoStatus').textContent = `✓ الصورة جاهزة (${res.sizeKb} KB)`;
+      if ($('emPhotoStatus')) $('emPhotoStatus').textContent = `✓ الصورة جاهزة (${res.sizeKb} KB)`;
     } catch (_) {
       state.pendingEmPhoto = null;
-      $('emPhotoStatus').textContent = '⚠️ تعذر قراءة الصورة، جرّب صورة أخرى.';
+      if ($('emPhotoStatus')) $('emPhotoStatus').textContent = '⚠️ تعذر قراءة الصورة، جرّب صورة أخرى.';
     }
   });
 
@@ -1264,7 +1270,7 @@
       state.craftCat = state.craftCat === cCat.dataset.craftCat ? 'all' : cCat.dataset.craftCat;
       renderCategoryBars();
       renderCrafts();
-      $('craftListTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if ($('craftListTitle')) $('craftListTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
 
@@ -1624,11 +1630,12 @@
     if (!D.isValidTnPhone(ph)) {
       return showToast('⚠️ يرجى إدخال رقم هاتف تونسي صحيح (8 أرقام).');
     }
-    const desc = $('emDesc').value.trim();
-    const mod = D.checkContentModeration(`${$('emType').value} ${desc}`);
+    const desc = (($('emDesc') && $('emDesc').value) || '').trim();
+    const mod = D.checkContentModeration(`${(($('emType') && $('emType').value) || '')} ${desc}`);
     if (!mod.ok) return showToast(mod.reason);
 
     const submitBtn = $('emSubmitBtn');
+    if (!submitBtn) return;
     submitBtn.disabled = true;
     submitBtn.textContent = '⏳ جاري نشر طلب الصيانة العاجلة...';
     try {
@@ -1640,7 +1647,7 @@
       }
       const newEm = {
         id: 'em-' + Date.now(),
-        type: $('emType').value,
+        type: ($('emType') && $('emType').value) || '',
         gov: ($('emGov') && $('emGov').value) || state.gov,
         desc,
         phone: ph,
@@ -1709,10 +1716,10 @@
       let desc = rawDesc;
       if ($('ofCat').value === 'vehicles') {
         const specs = [
-          $('vehBrand').value.trim(),
-          $('vehYear').value.trim() ? `سنة ${$('vehYear').value.trim()}` : '',
-          $('vehKm').value.trim() ? `${$('vehKm').value.trim()} كم` : '',
-          $('vehFuel').value
+          (($('vehBrand') && $('vehBrand').value) || '').trim(),
+          (($('vehYear') && $('vehYear').value) || '').trim() ? `سنة ${($('vehYear').value || '').trim()}` : '',
+          (($('vehKm') && $('vehKm').value) || '').trim() ? `${($('vehKm').value || '').trim()} كم` : '',
+          (($('vehFuel') && $('vehFuel').value) || '')
         ].filter(Boolean).join(' • ');
         if (specs) desc = specs + (desc ? ' — ' + desc : '');
       }
